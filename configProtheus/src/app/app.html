@@ -1,0 +1,7 @@
+<div class="po-wrapper">
+  <po-toolbar *ngIf="!isLoginPage" p-title="Configurações do Protheus Personalizadas"></po-toolbar>
+
+  <po-menu *ngIf="!isLoginPage" [p-menus]="menus"></po-menu>
+
+  <router-outlet></router-outlet>
+</div>

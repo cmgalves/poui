@@ -1,0 +1,92 @@
+<po-page-default p-title="Cadastro de Tabelas" [p-actions]="actions">
+  <po-container>
+    <div class="grid-form">
+      <po-input
+        name="zx5Tabela"
+        p-label="Tabela"
+        [p-maxlength]="3"
+        [(ngModel)]="cadastro.ZX5_TABELA"
+      ></po-input>
+
+      <po-input
+        name="zx5Chave"
+        p-label="Chave Tabela"
+        [p-maxlength]="6"
+        [(ngModel)]="cadastro.ZX5_CHAVE"
+      ></po-input>
+
+      <po-input
+        class="description-field"
+        name="zx5Descri"
+        p-label="Descricao"
+        [p-maxlength]="150"
+        [(ngModel)]="cadastro.ZX5_DESCRI"
+      ></po-input>
+
+      <po-input
+        name="zx5Dechar"
+        p-label="De Char"
+        [p-maxlength]="20"
+        [(ngModel)]="cadastro.ZX5_DECHAR"
+      ></po-input>
+
+      <po-input
+        name="zx5Techar"
+        p-label="Ate Char"
+        [p-maxlength]="20"
+        [(ngModel)]="cadastro.ZX5_TECHAR"
+      ></po-input>
+
+      <po-number
+        name="zx5Denume"
+        p-label="De Numero"
+        [(ngModel)]="cadastro.ZX5_DENUME"
+      ></po-number>
+
+      <po-number
+        name="zx5Tenume"
+        p-label="Ate Numero"
+        [(ngModel)]="cadastro.ZX5_TENUME"
+      ></po-number>
+
+      <po-datepicker
+        name="zx5Dedata"
+        p-label="De Data"
+        [(ngModel)]="cadastro.ZX5_DEDATA"
+      ></po-datepicker>
+
+      <po-datepicker
+        name="zx5Tedata"
+        p-label="Ate Data"
+        [(ngModel)]="cadastro.ZX5_TEDATA"
+      ></po-datepicker>
+
+      <po-switch
+        name="zx5Trufal"
+        p-label="True or False"
+        [(ngModel)]="cadastro.ZX5_TRUFAL"
+      ></po-switch>
+
+      <po-textarea
+        class="memo-field"
+        name="zx5Memo"
+        p-label="Texto Livre"
+        [p-maxlength]="1000"
+        [p-rows]="4"
+        [(ngModel)]="cadastro.ZX5_MEMO"
+      ></po-textarea>
+    </div>
+  </po-container>
+
+  <po-container class="records-container">
+    <div class="records-header">
+      <h3>Registros cadastrados</h3>
+    </div>
+
+    <po-table [p-columns]="tableColumns" [p-items]="records"></po-table>
+
+    <p *ngIf="!isLoadingRecords && records.length === 0" class="empty-message">
+      Nenhum registro cadastrado ainda.
+    </p>
+  </po-container>
+</po-page-default>

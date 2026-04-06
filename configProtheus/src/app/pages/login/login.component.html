@@ -1,0 +1,30 @@
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-form">
+      <h2>Bem-vindo ao Configurador Protheus</h2>
+      <p>Sistema de Configuração de Tabelas</p>
+
+      <po-input
+        name="username"
+        p-label="Usuário"
+        p-placeholder="Digite seu usuário"
+        [(ngModel)]="username"
+      ></po-input>
+
+      <po-password
+        name="password"
+        p-label="Senha"
+        p-placeholder="Digite sua senha"
+        [(ngModel)]="password"
+      ></po-password>
+
+      <po-button
+        p-label="Entrar"
+        p-kind="primary"
+        (p-click)="login()"
+        [p-loading]="isLoading"
+        [p-disabled]="isLoading"
+      ></po-button>
+    </div>
+  </div>
+</div>

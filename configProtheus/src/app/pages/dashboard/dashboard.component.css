@@ -1,0 +1,64 @@
+:host {
+  --dashboard-primary: #005ca9;
+  --dashboard-primary-dark: #003a6b;
+  --dashboard-border: #dce6f2;
+  --dashboard-surface: #f4f8fc;
+}
+
+.dashboard-hero {
+  margin-bottom: 24px;
+  padding: 24px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--dashboard-primary) 0%, var(--dashboard-primary-dark) 100%);
+  color: #ffffff;
+}
+
+.dashboard-hero h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.dashboard-hero p {
+  margin: 8px 0 0;
+}
+
+.cards-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.dashboard-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--dashboard-border);
+  background: var(--dashboard-surface);
+}
+
+.dashboard-card h3 {
+  margin: 0;
+  color: #1a1a1a;
+}
+
+.dashboard-card p {
+  margin: 0;
+  color: #4d4d4d;
+  min-height: 42px;
+}
+
+.card-link {
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #ffffff;
+  background-color: var(--dashboard-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.card-link:hover {
+  background-color: var(--dashboard-primary-dark);
+}

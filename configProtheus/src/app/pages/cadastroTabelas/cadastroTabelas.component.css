@@ -1,0 +1,44 @@
+.grid-form {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.description-field {
+  grid-column: span 2;
+}
+
+.memo-field {
+  grid-column: 1 / -1;
+}
+
+.records-container {
+  margin-top: 16px;
+}
+
+.records-header {
+  margin-bottom: 12px;
+}
+
+.records-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.empty-message {
+  margin-top: 12px;
+  color: #5b6470;
+}
+
+@media (max-width: 1024px) {
+  .grid-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid-form {
+    grid-template-columns: 1fr;
+  }
+}

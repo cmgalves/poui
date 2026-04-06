@@ -1,0 +1,52 @@
+:host {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 16px;
+}
+
+.login-form {
+  background: white;
+  border-radius: 8px;
+  padding: 40px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  width: 100%;
+}
+
+.login-form h2 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+}
+
+.login-form p {
+  margin: 0 0 32px 0;
+  font-size: 14px;
+  color: #666;
+  text-align: center;
+}
+
+::ng-deep .login-form po-input,
+::ng-deep .login-form po-password {
+  margin-bottom: 16px;
+}
+
+::ng-deep .login-form po-button {
+  margin-top: 24px;
+}

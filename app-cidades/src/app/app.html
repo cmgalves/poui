@@ -1,0 +1,13 @@
+<div class="po-wrapper">
+  <po-toolbar p-title="TOTVS Cidades"></po-toolbar>
+
+  <po-menu [p-menus]="menus"></po-menu>
+
+  <po-page-list p-title="Listagem de Cidades" [p-actions]="pageActions" (p-quick-search)="onQuickSearch($event)">
+
+    <po-table [p-columns]="columns" [p-actions]="tableActions" [p-items]="cidadesExibidas"
+      [p-show-more-disabled]="!temMaisCidades" (p-show-more)="carregarMaisCidades()">
+    </po-table>
+
+  </po-page-list>
+</div>

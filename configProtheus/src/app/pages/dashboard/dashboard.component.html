@@ -1,0 +1,18 @@
+<po-page-default p-title="Dashboard">
+  <po-container>
+    <section class="dashboard-hero">
+      <h2>Bem-vindo ao Ambiente de Configuração do Protheus</h2>
+      <p>
+        Selecione uma opcao para iniciar rapidamente sua rotina.
+      </p>
+    </section>
+
+    <section class="cards-grid">
+      <article class="dashboard-card" *ngFor="let card of cards">
+        <h3>{{ card.title }}</h3>
+        <p>{{ card.description }}</p>
+        <a class="card-link" [routerLink]="card.route">{{ card.buttonLabel }}</a>
+      </article>
+    </section>
+  </po-container>
+</po-page-default>

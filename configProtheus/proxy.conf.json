@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://localhost:4044/rest/cfgzx5api",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

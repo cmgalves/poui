@@ -1,0 +1,94 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} ClienteController
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Class ClienteController From BaseController
+	Data jResponse  as Json
+	Data cOrig as Character //a = Busca Clientes; b = Atualiza cadastro
+	Data cUserCode  as Character
+	Data tel as Character
+	Data contac as Character
+	Data watzap as Character
+	Data email as Character
+	Data codigo as Character
+	Data loja as Character
+	Data oService   as Object
+	Public Method New() Constructor
+
+	@post("/api/v1/poui/Cadastros/Clientes") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/Clientes
+	Public Method procGet()
+
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class ClienteController
+	_Super:New()
+Return
+
+/*/{Protheus.doc} procGet
+    methodo para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Method procGet() Class ClienteController
+	local aRet      :=  Nil
+	local jResult   :=  Nil
+	local cOrig 	:= ''
+	local tel 		:= ''
+	local contac 	:= ''
+	local watzap 	:= ''
+	local email 	:= ''
+	local codigo 	:= ''
+	local loja 		:= ''
+
+	oDt := JsonObject():new() // Create a JSON parser object
+	oDt:FromJson(oRest:GetBodyRequest())
+
+	if ( oDt <> Nil )
+		cOrig 		:=  oDt["params"]["updates"][1]["value"]
+		tel 		:=  oDt["params"]["updates"][2]["value"]
+		contac 		:=  oDt["params"]["updates"][3]["value"]
+		watzap 		:=  oDt["params"]["updates"][4]["value"]
+		email 		:=  oDt["params"]["updates"][5]["value"]
+		codigo 		:=  oDt["params"]["updates"][6]["value"]
+		loja 		:=  oDt["params"]["updates"][7]["value"]
+	end
+
+	Self:oService := Clienteservice():New()
+
+	if cOrig == 'a' //a = Busca Clientes; b = Atualiza cadastro
+		jResult := Self:oService:GetPage()
+		if ( jResult['succes'] )
+			oRest:SetResponse( jResult['result'] )
+		else
+			oRest:SetFault( jResult['result']:Tojson() )
+			oRest:SetStatusCode( jResult['result']['code'] )
+		endif
+	elseif cOrig == 'b'
+		aRet := Self:oService:atuCliente(codigo, loja, tel, contac, watzap, email)
+		conout("origem dos dados retornando o response " + cOrig)
+		conout(aRet)
+		if ( aRet[1])
+			conout("origem dos dados retornando o response " + cOrig)
+			conout(aRet[2])
+			oRest:SetResponse( aRet[2] )
+		else
+			oRest:SetStatusCode( aRet[2])
+		endif
+	endif
+return
+

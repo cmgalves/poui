@@ -1,0 +1,54 @@
+<po-page-default p-title="Título a Receber - Financeiro">
+
+  <div class="po-row">
+
+    <po-lookup name="cFilial" [(ngModel)]="cFilial" p-field-label="M0_FILIAL" p-field-value="EMPFIL"
+      [p-columns]="colunasFil" class="po-xl-2 po-lg-2 po-md-1 po-sm-1" p-label="Filiais"
+      [p-filter-service]="url_apiFilial"  [p-columns]="colunasFil"
+      [p-clean]="true"></po-lookup>
+
+    <po-datepicker-range class="po-xl-2 po-lg-2 po-md-1 po-sm-1" name="dateEmissao" [(ngModel)]="dateEmissao"
+      p-label="Emissão"> </po-datepicker-range>
+
+    <po-datepicker-range class="po-xl-2 po-lg-2 po-md-1 po-sm-1" name="dateVencimento" [(ngModel)]="dateVencimento"
+      p-label="Vencimento"> </po-datepicker-range>
+
+    <po-multiselect class="po-xl-4 po-lg-4 po-md-4 po-sm-4" name="aStatus" p-label="Situação dos Títulos" [(ngModel)]="aStatus"
+      [p-options]="optionsStatus">
+    </po-multiselect>
+  </div>
+
+  <div class="po-row">
+    <po-input p-readonly="true" p-label="Todos" name="qtdeTodos" [(ngModel)]="qtdeTodos"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+
+    <po-input p-readonly="true" p-label=" Carteira" name="qtdeCarteira" [(ngModel)]="qtdeCarteira"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+
+    <po-input p-readonly="true" p-label="Banco" name="qtdeBanco" [(ngModel)]="qtdeBanco"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+
+    <po-input p-readonly="true" p-label="Protesto" name="qtdeProtesto" [(ngModel)]="qtdeProtesto"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+
+    <po-button p-label="Buscar" (p-click)="pesquisar()" p-kind="primary" class="po-xl-2 po-lg-2 po-md-2 po-sm-2"
+      p-icon="po-icon po-icon-filter"></po-button>
+
+  </div>
+
+
+  <div class="po-row">
+    <po-tabs>
+      <po-tab p-label="Relação de Títulos" [p-active]="true">
+        <!--Tabela de Lista de Produtos-->
+        <po-table class="po-xl-12 po-lg-12 po-md-12 po-sm-12" [p-auto-collapse]="true" [p-columns]="colunas"
+          [p-hide-columns-manager]="true" [p-hide-table-search]="true" [p-items]="items" [p-sort]="true"
+          [p-striped]="true" [p-hide-table-search]="true" [p-loading]="lCarregandoOS"
+          [p-height]="500">
+        </po-table>
+      </po-tab>
+
+    </po-tabs>
+  </div>
+
+</po-page-default>

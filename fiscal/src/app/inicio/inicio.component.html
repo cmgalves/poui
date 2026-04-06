@@ -1,0 +1,35 @@
+<po-page-default p-title="Tela Inicial do Portal Contábil e Fiscal">
+
+  <div class="po-row">
+    <div class="po-row">
+      <img src='assets/telaInic.png' alt="Hidroall">
+      <!-- <img src='assets/telaInic.png' alt="Hidroall" width="1222" height="500"> -->
+    </div>
+    <div class="po-row">
+      <span class="po-lg-8 po-font-subtitle"> .</span>
+    </div>
+    <po-widget class="po-lg-6" p-title="Acessos aos Cadastros">
+      <ng-container>
+        <!-- <ng-container *ngIf="currentFriend; else noMoreRequest"> -->
+
+        <div class="po-row">
+          <po-button class="po-md-3" p-icon="fa fa-check-circle" p-label="Detalhes do funcionario"
+            (p-click)="acessoCad(aTipo[0], 'success')"></po-button>
+          <po-button class="po-md-3" p-icon="fa fa-eye-slash" p-label="Detalhes do Vendedor"
+            (p-click)="acessoCad(aTipo[1], 'warning')"></po-button>
+          <po-button class="po-md-3" p-icon="fa fa-ban" p-label="Detalhes do Banco"
+            (p-click)="acessoCad(aTipo[2], 'information')"></po-button>
+          <po-button class="po-md-3" p-icon="fa fa-ban" p-label="Detalhes do Transportador"
+            (p-click)="acessoCad(aTipo[3], 'danger')"></po-button>
+        </div>
+      </ng-container>
+
+      <ng-template #noMoreRequest>
+        <div class="po-row">
+          <span class="po-lg-8 po-font-subtitle">Portal Contábil e Fiscal - HIDROALL DO BRASIL!</span>
+        </div>
+      </ng-template>
+    </po-widget>
+  </div>
+
+</po-page-default>

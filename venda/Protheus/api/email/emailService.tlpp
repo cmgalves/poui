@@ -1,0 +1,53 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Services
+
+Using Namespace Rrconsult.movimentomp.Adapters
+
+/*/{Protheus.doc} EmailService
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Class EmailService From BaseService
+	Private Data _oEmailAdapter
+
+	Public Method New()
+	Public Method enviaEmail(infMail As Json)
+EndClass
+
+/*/{Protheus.doc} New
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS EmailService
+	_Super:New()
+return
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Method enviaEmail(infMail As Json) Class EmailService
+	local jResult	:=	JsonObject():New()
+	local aRet		:=	{}
+
+	Self:_oEmailAdapter := EmailAdapter():New()
+	aRet := Self:_oEmailAdapter:prepMail(infMail)
+
+	jResult['result'] := JsonObject():New(0)
+	jResult['succes'] := aRet[1]
+	if ( aRet[1] )
+		jResult['resultMail'] := Self:_oEmailAdapter:GetJSONResponse()
+		jResult['result']['server'] := aRet[2]
+		jResult['result']['send'] := aRet[3]
+		jResult['result']['conect'] := aRet[4]
+	else
+		jResult['result']['code'] := Self:_oEmailAdapter:GetCode()
+		jResult['result']['message'] := aRet[3]
+		jResult['result']['detailedMessage'] := Self:_oEmailAdapter:GetMessage()
+	endif
+return jResult

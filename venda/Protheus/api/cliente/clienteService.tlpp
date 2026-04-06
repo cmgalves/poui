@@ -1,0 +1,92 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Services
+
+Using Namespace Rrconsult.movimentomp.Adapters
+
+/*/{Protheus.doc} ClienteService
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Class ClienteService From BaseService
+	Private Data _oClienteAdapter
+
+	Public Method New()
+	Public Method GetPage(cUserCode as Character)
+	Public Method atuCliente(codigo as Character, loja as Character, tel as Character, contac as Character, watzap as Character, email as Character)
+EndClass
+
+/*/{Protheus.doc} New
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+method New() CLASS ClienteService
+	_Super:New()
+return
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos vendedores
+    @author Cláudio Alves
+    @version version
+/*/
+
+method atuCliente(codigo as Character, loja as Character, tel as Character, contac as Character, watzap as Character, email as Character) Class ClienteService
+	local aArea     :=  FWGetArea()
+	local aAreaSA1  :=  SA1->( FWGetArea() )
+	local aRet      :=  {}
+
+	Default codigo := ''
+	Default loja := ''
+	Default tel := ''
+	Default contac := ''
+	Default watzap := ''
+	Default email := ''
+
+	DbSelectArea( "SA1" )
+	DbSetOrder( 1 )
+
+	if dbSeek( FWXFilial("SA1") + codigo + loja )
+		RecLock("SA1", .F.)
+		SA1->A1_TEL := tel
+		SA1->A1_CONTATO := contac
+		SA1->A1_XWTSAPP := watzap
+		SA1->A1_EMAIL := email
+		SA1->(MsUnlock())
+
+        aRet := {.t., 'Cliente salvo com sucesso: ' + codigo + '-' + loja, "Erro ao salvar o Cliente: " + codigo + '-' + loja, 'Error'}
+	Else
+        aRet := {.t., 400, '', ''}
+	EndIf
+
+	FWRestArea( aAreaSA1 )
+	FWRestArea( aArea )
+Return aRet
+
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos vendedores
+    @author Cláudio Alves
+    @version version
+/*/
+method GetPage() Class ClienteService
+	local jResult  := JsonObject():New()
+
+	Self:_oClienteAdapter := ClienteAdapter():New()
+	Self:_oClienteAdapter:BuildPage()
+
+	if ( Self:_oClienteAdapter:lOk )
+		jResult['succes'] := .T.
+		jResult['result'] := Self:_oClienteAdapter:GetJSONResponse()
+	else
+		jResult['succes'] := .F.
+		jResult['result'] := JsonObject():New(0)
+		jResult['result']['code'] := Self:_oClienteAdapter:GetCode()
+		jResult['result']['message'] := "Erro ao consultar as ordens de produção"
+		jResult['result']['detailedMessage'] := Self:_oClienteAdapter:GetMessage()
+	endif
+return jResult
+
+

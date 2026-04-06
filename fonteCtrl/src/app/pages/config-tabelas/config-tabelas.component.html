@@ -1,0 +1,48 @@
+<div class="card">
+  <div class="toolbar">
+    <po-button p-label="Carregar da API" p-kind="secondary" (p-click)="requestApiLoad()"></po-button>
+    <po-button p-label="Alterar login" p-kind="tertiary" (p-click)="openCredentialsDialog()"></po-button>
+    <po-button [p-label]="isFormVisible ? 'Ocultar formulario' : 'Novo registro'"
+      [p-kind]="isFormVisible ? 'tertiary' : 'primary'" (p-click)="toggleForm()"></po-button>
+    <po-input class="toolbar-search" p-label="Pesquisar registros" p-placeholder="Filial, tabela, chave, descricao..."
+      [formControl]="searchControl"></po-input>
+  </div>
+
+  <form class="form-grid" [formGroup]="zx5Form" [class.form-hidden]="!isFormVisible">
+    <po-input class="span-2" p-label="Filial" formControlName="ZX5_FILIAL" [p-maxlength]="2"></po-input>
+    <po-input class="span-2" p-label="Tabela" formControlName="ZX5_TABELA" [p-maxlength]="3"></po-input>
+    <po-input class="span-2" p-label="Chave" formControlName="ZX5_CHAVE" [p-maxlength]="6"></po-input>
+    <po-input class="span-6" p-label="Descricao" formControlName="ZX5_DESCRI" [p-maxlength]="150"></po-input>
+
+    <po-input class="span-3" p-label="Char F/T" formControlName="ZX5_TRUFAL" [p-maxlength]="1"></po-input>
+    <po-input class="span-3" p-label="De Char" formControlName="ZX5_DECHAR" [p-maxlength]="25"></po-input>
+    <po-input class="span-3" p-label="Ate Char" formControlName="ZX5_TECHAR" [p-maxlength]="20"></po-input>
+
+    <po-number class="span-3" p-label="De Numero" formControlName="ZX5_DENUME" [p-min]="-9999999999"
+      [p-max]="9999999999"></po-number>
+    <po-number class="span-3" p-label="Ate Numero" formControlName="ZX5_TENUME" [p-min]="-9999999999"
+      [p-max]="9999999999"></po-number>
+
+    <po-datepicker class="span-3" p-label="De Data" formControlName="ZX5_DEDATA"></po-datepicker>
+    <po-datepicker class="span-3" p-label="Ate Data" formControlName="ZX5_TEDATA"></po-datepicker>
+
+    <po-textarea class="span-12" p-label="Texto Livre" formControlName="ZX5_MEMO"></po-textarea>
+
+    <div class="span-12 form-actions">
+      <po-button p-label="Cancelar" p-kind="tertiary" (p-click)="toggleForm()"></po-button>
+      <po-button p-label="Salvar" p-kind="primary" (p-click)="saveZx5()"></po-button>
+    </div>
+  </form>
+
+  <po-table p-striped="true" [p-columns]="zx5Columns" [p-items]="filteredZx5Config" [p-height]="620"></po-table>
+</div>
+
+<po-modal #credentialsModal p-title="Autenticacao da API ZX5" [p-primary-action]="credentialsPrimaryAction"
+  [p-secondary-action]="credentialsSecondaryAction" [p-click-out]="false" [p-hide-close]="false">
+  <form [formGroup]="credentialsForm" class="form-grid">
+    <po-input class="span-12" p-label="URL da API ZX5" p-help="Ex: https://servidor:3557/rest/CFGZX5API/zx5"
+      formControlName="apiUrl"></po-input>
+    <po-input class="span-12" p-label="Usuario" formControlName="user"></po-input>
+    <po-input class="span-12" p-label="Senha" p-type="password" formControlName="password"></po-input>
+  </form>
+</po-modal>

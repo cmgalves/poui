@@ -1,0 +1,60 @@
+<po-page-edit [p-title]="title" (p-save)="save()" (p-cancel)="cancel()">
+
+    <form [formGroup]="fileForm">
+        <div class="po-row">
+            <po-input class="po-md-2" formControlName="filial" p-label="Filial" p-required="true">
+            </po-input>
+
+            <po-input class="po-md-3" formControlName="codigo" p-label="Código" p-required="true">
+            </po-input>
+
+            <po-input class="po-md-7" formControlName="nome" p-label="Nome Arquivo" p-required="true">
+            </po-input>
+        </div>
+
+        <div class="po-row">
+            <po-select class="po-md-4" formControlName="modulo" p-label="Módulo" [p-options]="moduloOptions"
+                (p-change)="onModuloChange($event)" [p-required]="true">
+            </po-select>
+
+            <po-input class="po-md-8" formControlName="modnom" p-label="Nome Módulo" p-disabled="true">
+            </po-input>
+        </div>
+
+        <div class="po-row">
+            <po-select class="po-md-4" formControlName="tipos" p-label="Tipo" [p-options]="tipoOptions"
+                [p-required]="true">
+            </po-select>
+
+            <po-combo class="po-md-4" formControlName="empres" p-label="Empresa" [p-options]="empresaOptions"
+                (p-change)="onEmpresaChange($event)" [p-required]="true">
+            </po-combo>
+
+            <po-input class="po-md-4" formControlName="nomeem" p-label="Nome Empresa" p-disabled="true">
+            </po-input>
+        </div>
+
+        <div class="po-row">
+            <po-select class="po-md-3" formControlName="categ" p-label="Categoria" [p-options]="categoriaOptions"
+                p-required="true">
+            </po-select>
+
+            <po-input class="po-md-2" formControlName="usuari" p-label="Cód. Usuário" p-required="true">
+            </po-input>
+
+            <po-input class="po-md-7" formControlName="nomusu" p-label="Nome Usuário">
+            </po-input>
+        </div>
+
+        <div class="po-row">
+            <po-datepicker class="po-md-3" formControlName="dtini" p-label="Data Inicial" p-required="true">
+            </po-datepicker>
+
+            <po-datepicker class="po-md-3" formControlName="dtfim" p-label="Data Final">
+            </po-datepicker>
+
+            <po-textarea class="po-md-6" formControlName="obs" p-label="Observações">
+            </po-textarea>
+        </div>
+    </form>
+</po-page-edit>

@@ -1,0 +1,23 @@
+<div class="po-wrapper">
+  <po-toolbar p-title=""></po-toolbar>
+
+  <po-menu [p-menus]="menus" [p-filter]="false" [p-automatic-toggle]="true" [p-collapsed]="true">
+
+    <div *p-menu-header-template class="po-p-2 po-font-title sample-menu-header-text-color">
+      <p>Bem Vindo(a)</p>
+      <p>
+        <b>{{cUsuario}}</b>
+      </p>
+    </div>
+
+  </po-menu>
+
+  <!--roteamento-->
+  <nav class="navbar navbar-default">
+    <div class="container-fluid">
+      <router-outlet></router-outlet>
+    </div>
+  </nav>
+
+
+</div>

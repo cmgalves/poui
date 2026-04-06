@@ -1,0 +1,72 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} UnidadeAdapter
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Class UnidadeAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character )
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS UnidadeAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character ) Class UnidadeAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 20
+	Default cId := ""
+
+	cWhere :=  " D_E_L_E_T_ = ' ' AND PAC_TIPO = '082' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder(" PAC_TPTABE, PAC_CODIGO ")
+
+	If ( Self:Execute() )
+		Self:FillGetResponse()
+	EndIf
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class UnidadeAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM " + RetSqlName( 'PAC' ) + " PAC "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "empresa", "PAC_TPTABE" , .T., .F., 	{ "PAC_TPTABE", "C", TamSX3( "PAC_TPTABE" )[1], 0 } )
+	Self:AddMapFields( "filial"	, "PAC_CODIGO" , .T., .F., 	{ "PAC_CODIGO", "C", TamSX3( "PAC_CODIGO" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "PAC_DESCRI"  , .T., .T., { "PAC_DESCRI", "C", TamSX3( "PAC_DESCRI" )[1], 0 } )
+	Self:AddMapFields( "razao"	, "PAC_DEPTDS"  , .T., .T., { "PAC_DEPTDS", "C", TamSX3( "PAC_DEPTDS" )[1], 0 } )
+
+
+
+Return

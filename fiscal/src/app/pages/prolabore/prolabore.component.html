@@ -1,0 +1,53 @@
+<po-page-default p-title="ENVIO DE PAGAMENTOS MENSAIS - PROLABORE ">
+<!-- <div class="po-row">
+    <po-input p-readonly="true" p-label="Código" name="codigo" [(ngModel)]="codigo"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Loja" name="loja" [(ngModel)]="loja" class="po-xl-1 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Razão Social" name="nome" [(ngModel)]="nome"
+      class="po-xl-5 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Nome Reduzido" name="fant" [(ngModel)]="fant"
+      class="po-xl-4 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="CNPJ Cliente" name="cnpj" [(ngModel)]="cnpj"
+      class="po-xl-3 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Tipo Pessoa" name="pessoa" [(ngModel)]="pessoa"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Tipo Cliente" name="tipo" [(ngModel)]="tipo"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Limite" name="limite" [(ngModel)]="limite"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Situação" name="situ" [(ngModel)]="situ"
+      class="po-xl-3 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Endereco" name="ender" [(ngModel)]="ender"
+      class="po-xl-6 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Município" name="mun" [(ngModel)]="ender"
+      class="po-xl-4 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Estado" name="uf" [(ngModel)]="ender"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Cod Vend" name="vendext" [(ngModel)]="vendext"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Nome do Vendedor" name="nomvend" [(ngModel)]="nomvend"
+      class="po-xl-7 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="true" p-label="Bloqueado" name="bloq" [(ngModel)]="bloq"
+      class="po-xl-3 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="false" p-label="Telefone" name="tel" [(ngModel)]="tel"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="false" p-label="Contato" name="contac" [(ngModel)]="contac"
+      class="po-xl-4 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="false" p-label="Whats App" name="watzap" [(ngModel)]="watzap"
+      class="po-xl-2 po-lg-1 po-md-1 po-sm-1" />
+    <po-input p-readonly="false" p-label="Email" name="email" [(ngModel)]="email"
+      class="po-xl-4 po-lg-1 po-md-1 po-sm-1" />
+  </div> -->
+  
+  <div class="po-row">
+    <po-tabs>
+      <po-tab p-label="LANÇAMENTOS MENSAIS" [p-active]="true">
+        <!--Tabela de Lista de Produtos-->
+        <po-table class="po-xl-12 po-lg-12 po-md-12 po-sm-12" [p-auto-collapse]="true" [p-columns]="prolaboreCol"
+          [p-hide-columns-manager]="true" [p-hide-table-search]="false" [p-items]="itemsTrf" [p-sort]="true"
+          [p-striped]="true" [p-hide-table-search]="true" [p-loading]="lCarga" [p-height]="300">
+        </po-table>
+      </po-tab>
+    </po-tabs>
+  </div>
+</po-page-default>

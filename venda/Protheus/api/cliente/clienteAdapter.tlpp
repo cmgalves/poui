@@ -1,0 +1,82 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} ClienteAdapter
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Class ClienteAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+method New() CLASS ClienteAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+method BuildPage() Class ClienteAdapter
+	local cWhere := ' '
+	local cUserCode := __cUserId
+
+	cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( "A1_COD, A1_LOJA ASC")
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+method _ConfigJsonResultSet() Class ClienteAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALCADASTROCLIENTES "
+	Self:_cQuery += "WHERE #QueryWhere# "
+	
+	Self:AddMapFields( "codigo"	, "A1_COD" , .T., .F., 		{ "A1_COD", "C", TamSX3( "A1_COD" )[1], 0 } )
+	Self:AddMapFields( "loja"	, "A1_LOJA" , .T., .F., 	{ "A1_LOJA", "C", TamSX3( "A1_LOJA" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A1_NOME"  , .T., .T., 	{ "A1_NOME", "C", TamSX3( "A1_NOME" )[1], 0 } )
+	Self:AddMapFields( "fant"	, "A1_NREDUZ"  , .T., .T., 	{ "A1_NREDUZ", "C", TamSX3( "A1_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "cnpj"	, "A1_CGC"  , .T., .T., 	{ "A1_CGC", "C", TamSX3( "A1_CGC" )[1], 0 } )
+	Self:AddMapFields( "vendext", "A3_COD" , .T., .F.,		{ "A3_COD", "C", TamSX3( "A3_COD" )[1], 0 } )
+	Self:AddMapFields( "nomvend", "A3_NOME" , .T., .F.,		{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "codusr" , "A3_CODUSR" , .T., .F.,	{ "A3_CODUSR", "C", TamSX3( "A3_CODUSR" )[1], 0 } )
+	Self:AddMapFields( "pessoa"	, "A1_PESSOA" , .T., .F.,	{ "A1_PESSOA", "C", TamSX3( "A1_PESSOA" )[1], 0 } )
+	Self:AddMapFields( "tipo"	, "A1_TIPO" , .T., .F., 	{ "A1_TIPO", "C", TamSX3( "A1_TIPO" )[1], 0 } )
+	Self:AddMapFields( "limite"	, "A1_LCFIN" , .T., .F., 	{ "A1_LCFIN", "C", TamSX3( "A1_LCFIN" )[1], 0 } )
+	Self:AddMapFields( "situ"	, "A1_SITUHID" , .T., .F., 	{ "A1_SITUHID", "C", TamSX3( "A1_SITUHID" )[1], 0 } )
+	Self:AddMapFields( "ender"	, "A1_END" , .T., .F., 		{ "A1_END", "C", TamSX3( "A1_END" )[1], 0 } )
+	Self:AddMapFields( "mun"	, "A1_MUN" , .T., .F., 		{ "A1_MUN", "C", TamSX3( "A1_MUN" )[1], 0 } )
+	Self:AddMapFields( "uf"		, "A1_EST" , .T., .F., 		{ "A1_EST", "C", TamSX3( "A1_EST" )[1], 0 } )
+	Self:AddMapFields( "bloq"	, "BLOQUEADO" , .T., .F., 	{ "BLOQUEADO", "C", TamSX3( "A1_MSBLQL" )[1], 0 } )
+	Self:AddMapFields( "tel"	, "A1_TEL" , .T., .F., 		{ "A1_TEL", "C", TamSX3( "A1_TEL" )[1], 0 } )
+	Self:AddMapFields( "contac"	, "A1_CONTATO" , .T., .F., 	{ "A1_CONTATO", "C", TamSX3( "A1_CONTATO" )[1], 0 } )
+	Self:AddMapFields( "watzap"	, "A1_XWTSAPP" , .T., .F., 	{ "A1_XWTSAPP", "C", TamSX3( "A1_XWTSAPP" )[1], 0 } )
+	Self:AddMapFields( "email"	, "A1_EMAIL" , .T., .F., 	{ "A1_EMAIL", "C", TamSX3( "A1_EMAIL" )[1], 0 } )
+
+return

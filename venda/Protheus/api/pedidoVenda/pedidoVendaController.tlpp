@@ -1,0 +1,60 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} PedidoVendaController
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Class PedidoVendaController From BaseController
+    Data jResponse  as Json
+	Data nPage      as Numeric
+	Data nPageSize  as Numeric
+	Data cUserCode as Character
+	Data oService   as Object
+
+    Public Method New() Constructor
+
+    @Get("/api/v1/poui/Cadastros/pedidoVendas") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/pedidoVendas
+    Public Method Get()
+ 
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class PedidoVendaController
+    _Super:New()
+Return
+
+/*/{Protheus.doc} Get
+    methodo para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method Get() Class PedidoVendaController
+    Local jQuery := oRest:GetQueryRequest()
+    Local jResult := Nil
+	local cPage := if(!Empty(jQuery['page']),      Val(jQuery['page']), nil)
+	local cPgSize := if(!Empty(jQuery['pageSize']),  Val(jQuery['pageSize']), nil)
+	local cUserCode := if(!Empty(jQuery['cUserCode']), jQuery['cUserCode'], nil)
+
+    Self:oService := PedidoVendaService():New()
+    jResult := Self:oService:getPedidos(cPage, cPgSize, cUserCode)
+
+    If ( jResult['succes'] )
+        oRest:SetResponse( jResult['result'] )
+    Else
+        oRest:SetFault( jResult['result']:Tojson() )
+        oRest:SetStatusCode( jResult['result']['code'] )
+    EndIf
+Return
+

@@ -1,0 +1,20 @@
+<div class="card">
+  <form class="form-grid" [formGroup]="moduloForm">
+    <po-input class="span-3" p-label="Codigo" formControlName="codigo" [p-maxlength]="3"></po-input>
+    <po-input class="span-3" p-label="Modulo" formControlName="modulo" [p-maxlength]="7"></po-input>
+    <po-input class="span-6" p-label="Descricao" formControlName="descricao" [p-maxlength]="50"></po-input>
+
+    <div class="span-12 form-actions">
+      <po-button p-label="Limpar" p-kind="tertiary" (p-click)="clearModuloForm()"></po-button>
+      <po-button p-label="Salvar" p-kind="primary" (p-click)="saveModulo()"></po-button>
+    </div>
+  </form>
+
+  <po-table
+    p-striped="true"
+    [p-columns]="moduloColumns"
+    [p-items]="modulosConfig"
+    [p-actions]="moduloActions"
+    [p-height]="220"
+  ></po-table>
+</div>

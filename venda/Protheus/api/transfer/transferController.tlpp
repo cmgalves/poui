@@ -1,0 +1,81 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} TransferController
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+Class TransferController From BaseController
+	Data oService   as Object
+	Data cUserCode  as Character
+
+	Public Method New() Constructor
+
+	@Get("/api/v1/poui/Cadastros/buscaTransfers") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/buscaTransfers
+	Public Method buscaArqs()
+
+	@Post("/api/v1/poui/Cadastros/Transfers") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/Transfers
+	Public Method procFile()
+
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class TransferController
+	_Super:New()
+Return
+/*/{Protheus.doc} buscaArqs
+    methodo para retorno dos clientes
+    @author Cláudio Alves
+    @version version
+/*/
+Method buscaArqs() Class TransferController
+	local jQuery    :=  oRest:GetQueryRequest()
+	local jResult   :=  Nil
+	local cPage     :=  if(!Empty(jQuery['page']),      Val(jQuery['page']), nil)
+	local cPgSize   :=  if(!Empty(jQuery['pageSize']),  Val(jQuery['pageSize']), nil)
+	local cUserCode :=  if(!Empty(jQuery['cUserCode']), jQuery['cUserCode'], nil)
+	local aSvArea 	:= 	{ PA3->(GetArea()), SA3->(GetArea()), GetArea() }
+
+	Self:oService := TransferService():New()
+	jResult := Self:oService:getTransfer(cPage, cPgSize, cUserCode)
+	if ( jResult['succes'] )
+		oRest:SetResponse( jResult['result'] )
+	else
+		oRest:SetFault( jResult['result']:Tojson() )
+		oRest:SetStatusCode( jResult['result']['code'] )
+	endif
+
+	aEval(aSvArea, {|x| Iif(!Empty(x[1]), (x[1])->(RestArea(x)), .F.) })
+return
+
+/*/{Protheus.doc} procFile
+    methodo para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+Method procFile() Class TransferController
+	local cFileRec := oRest:GetBodyRequest()
+	local aSvArea 	:= 	{ PA3->(GetArea()), SA3->(GetArea()), GetArea() }
+
+	Self:oService := TransferService():New()
+	aRet := Self:oService:atuTransfer(cFileRec)
+	if (aRet[1])
+		oRest:SetResponse(aRet[2])
+	else
+		oRest:SetStatusCode(aRet[2])
+	endif
+
+	aEval(aSvArea, {|x| Iif(!Empty(x[1]), (x[1])->(RestArea(x)), .F.) })
+return
+

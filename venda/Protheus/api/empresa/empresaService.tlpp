@@ -1,0 +1,57 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Services
+
+Using Namespace Rrconsult.movimentomp.Adapters
+
+/*/{Protheus.doc} EmpresaService
+    controler para retorno dos empresas
+    @author Cláudio Alves
+    @version version
+/*/
+Class EmpresaService From BaseService
+    Private Data _oEmpresaAdapter
+
+  	Public Method New()
+	Public Method GetPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character )
+    Public Method FindById( cId As Character ) As Json
+EndClass
+
+/*/{Protheus.doc} New
+    controler para retorno dos empresas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS EmpresaService
+	_Super:New()
+return
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos empresas
+    @author Cláudio Alves
+    @version version
+/*/
+Method GetPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character ) Class EmpresaService
+    Local jResult  := JsonObject():New()
+
+    Default nCurrentPage := 1
+    Default nPageSize := 30
+    Default cId := ""
+
+    Self:_oEmpresaAdapter := EmpresaAdapter():New()
+    Self:_oEmpresaAdapter:BuildPage( nCurrentPage, nPageSize,cId )
+
+    If ( Self:_oEmpresaAdapter:lOk )
+        jResult['succes'] := .T.
+        jResult['result'] := Self:_oEmpresaAdapter:GetJSONResponse()
+    Else
+        jResult['succes'] := .F.
+        jResult['result'] := JsonObject():New(0)
+        jResult['result']['code'] := Self:_oEmpresaAdapter:GetCode()
+        jResult['result']['message'] := "Erro ao consultar as ordens de produção"
+        jResult['result']['detailedMessage'] := Self:_oEmpresaAdapter:GetMessage()
+    EndIf
+Return jResult
+
+

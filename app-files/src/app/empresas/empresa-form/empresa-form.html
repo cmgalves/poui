@@ -1,0 +1,12 @@
+<po-page-edit [p-title]="title" (p-save)="save()" (p-cancel)="cancel()">
+
+    <form [formGroup]="empresaForm">
+        <div class="po-row">
+            <po-input class="po-md-3" formControlName="codemp" p-label="Código Empresa" p-required="true">
+            </po-input>
+
+            <po-input class="po-md-9" formControlName="nomemp" p-label="Nome Empresa" p-required="true">
+            </po-input>
+        </div>
+    </form>
+</po-page-edit>

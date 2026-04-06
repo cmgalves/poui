@@ -1,0 +1,19 @@
+/* 
+USE SDBP12 
+GO
+*/
+
+
+select * from PA3010
+
+SELECT * FROM SDBP12..SX6010 WHERE X6_VAR in ('MV_RELSERV', 'MV_EMCONTA', 'MV_EMSENHA', 'MV_RELAUSR')
+
+SELECT 
+	CJ_NUM 
+FROM 
+	SCJ010
+WHERE 
+	1 = 1 
+	AND D_E_L_E_T_ = '' 
+	AND CJ_FILIAL = '  ' 
+	AND CJ_XTXTARQ = 'v610__014548-01-shoping das piscinas ltda_97_18032025135733.transfer' 

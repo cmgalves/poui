@@ -1,0 +1,78 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} ComissaoAdapter
+    controler para retorno dos comissao
+    @author Cláudio Alves
+    @version version
+/*/
+Class ComissaoAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos comissao
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS ComissaoAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos comissao
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class ComissaoAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 10000
+	Default cCod := ''
+	Default cLoj := ''
+
+	cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( "E3_DATA " )
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos comissao
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class ComissaoAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALCOMISSAOVENDEDOR "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "E3_FILIAL" , .T., .F., 	{ "E3_FILIAL", "C", TamSX3( "E3_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "data"	, "E3_DATA" , .T., .F., 	{ "E3_DATA", "C", TamSX3( "E3_DATA" )[1], 0 } )
+	Self:AddMapFields( "codusr"	, "A3_CODUSR" , .T., .F., 	{ "A3_CODUSR", "C", TamSX3( "A3_CODUSR" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A2_COD"  , .T., .T., 	{ "A2_COD", "C", TamSX3( "A2_COD" )[1], 0 } )
+	Self:AddMapFields( "loja"	, "A2_LOJA"  , .T., .T., 	{ "A2_LOJA", "C", TamSX3( "A2_LOJA" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A2_NOME"  , .T., .T., 	{ "A2_NOME", "C", TamSX3( "A2_NOME" )[1], 0 } )
+	Self:AddMapFields( "vencMin", "E3_VENCMI" , .T., .F., 	{ "E3_DATA", "D", TamSX3( "E3_DATA" )[1], 0 } )
+	Self:AddMapFields( "vencMax", "E3_VENCMA" , .T., .F., 	{ "E3_DATA", "D", TamSX3( "E3_DATA" )[1], 0 } )
+	Self:AddMapFields( "base"	, "E3_BASE" , .T., .F., 	{ "E3_BASE", "N",TamSX3( "E3_BASE" )[1], 0 } )
+	Self:AddMapFields( "comis"	, "E3_COMIS" , .T., .F., 	{ "E3_COMIS", "N",TamSX3( "E3_COMIS" )[1], 0 } )
+	Self:AddMapFields( "nummed"	, "E3_XNUMMED"  , .T., .T., { "E3_XNUMMED", "C", TamSX3( "E3_XNUMMED" )[1], 0 } )
+	Self:AddMapFields( "xcd"	, "E3_XCD"  , .T., .T., 	{ "E3_XCD", "C", TamSX3( "E3_XCD" )[1], 0 } )
+return

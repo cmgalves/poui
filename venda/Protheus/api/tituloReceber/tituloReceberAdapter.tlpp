@@ -1,0 +1,80 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} TituloReceberAdapter
+    controler para retorno dos tituloReceber
+    @author Cláudio Alves
+    @version version
+/*/
+Class TituloReceberAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos tituloReceber
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS TituloReceberAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos tituloReceber
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class TituloReceberAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 10000
+	Default cCod := ''
+	Default cLoj := ''
+
+	cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( "E1_FILIAL, E1_PREFIXO, E1_NUM, E1_PARCELA DESC " )
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos tituloReceber
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class TituloReceberAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALTITULOSRECEBER "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "E1_FILIAL" , .T., .F., 	{ "E1_FILIAL", "C", TamSX3( "E1_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "prefixo", "E1_PREFIXO" , .T., .F., 	{ "E1_PREFIXO", "C", TamSX3( "E1_PREFIXO" )[1], 0 } )
+	Self:AddMapFields( "titulo"	, "E1_NUM" , .T., .F., 		{ "E1_NUM", "C", TamSX3( "E1_NUM" )[1], 0 } )
+	Self:AddMapFields( "parcela", "E1_PARCELA" , .T., .F., 	{ "E1_PARCELA", "C", TamSX3( "E1_PARCELA" )[1], 0 } )
+	Self:AddMapFields( "tipo"	, "E1_TIPO" , .T., .F., 	{ "E1_TIPO", "C", TamSX3( "E1_TIPO" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A1_COD"  , .T., .T., 	{ "A1_COD", "C", TamSX3( "A1_COD" )[1], 0 } )
+	Self:AddMapFields( "loja"	, "A1_LOJA"  , .T., .T., 	{ "A1_LOJA", "C", TamSX3( "A1_LOJA" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A1_NOME"  , .T., .T., 	{ "A1_NOME", "C", TamSX3( "A1_NOME" )[1], 0 } )
+	Self:AddMapFields( "fant"	, "A1_NREDUZ"  , .T., .T., 	{ "A1_NREDUZ", "C", TamSX3( "A1_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "vendext", "A3_COD"  , .T., .T., 	{ "A3_COD", "C", TamSX3( "A3_COD" )[1], 0 } )
+	Self:AddMapFields( "nomvend", "A3_NOME"  , .T., .T., 	{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "vlrTit"	, "E1_VALOR" , .T., .F., 	{ "E1_VALOR", "N",TamSX3( "E1_VALOR" )[1], 0 } )
+	Self:AddMapFields( "emissao", "E1_EMISSAO" , .T., .F., 	{ "E1_EMISSAO", "D", TamSX3( "E1_EMISSAO" )[1], 0 } )
+	Self:AddMapFields( "vencrea", "E1_VENCREA" , .T., .F., 	{ "E1_VENCREA", "D", TamSX3( "E1_VENCREA" )[1], 0 } )
+return

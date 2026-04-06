@@ -1,0 +1,79 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} PedidoVendaAdapter
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Class PedidoVendaAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS PedidoVendaAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class PedidoVendaAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 10000
+	Default cCod := ''
+	Default cLoj := ''
+
+	cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( " C5_NUM DESC " )
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos pedidoVendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class PedidoVendaAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALPEDIDOSVENDAS "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "C5_FILIAL" , .T., .F., 	{ "C5_FILIAL", "C", TamSX3( "C5_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "pedido"	, "C5_NUM" , .T., .F., 		{ "C5_NUM", "C", TamSX3( "C5_NUM" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A1_COD"  , .T., .T., 	{ "A1_COD", "C", TamSX3( "A1_COD" )[1], 0 } )
+	Self:AddMapFields( "loja"	, "A1_LOJA"  , .T., .T., 	{ "A1_LOJA", "C", TamSX3( "A1_LOJA" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A1_NOME"  , .T., .T., 	{ "A1_NOME", "C", TamSX3( "A1_NOME" )[1], 0 } )
+	Self:AddMapFields( "fant"	, "A1_NREDUZ"  , .T., .T., 	{ "A1_NREDUZ", "C", TamSX3( "A1_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "condPag", "C5_CONDPAG" , .T., .F., 	{ "C5_CONDPAG", "C", TamSX3( "C5_CONDPAG" )[1], 0 } )
+	Self:AddMapFields( "vendext", "A3_COD"  , .T., .T., 	{ "A3_COD", "C", TamSX3( "A3_COD" )[1], 0 } )
+	Self:AddMapFields( "nomvend", "A3_NOME"  , .T., .T., 	{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "nota"	, "C5_NOTA" , .T., .F., 	{ "C5_NOTA", "C", TamSX3( "C5_NOTA" )[1], 0 } )
+	Self:AddMapFields( "totped"	, "C5_XPEDTOT" , .T., .F., 	{ "C5_XPEDTOT", "N",TamSX3( "C5_XPEDTOT" )[1], 0 } )
+	Self:AddMapFields( "tpFrete", "C5_TPFRETE" , .T., .F., 	{ "C5_TPFRETE", "C", TamSX3( "C5_TPFRETE" )[1], 0 } )
+	Self:AddMapFields( "emissao", "C5_EMISSAO" , .T., .F., 	{ "C5_EMISSAO", "D", TamSX3( "C5_EMISSAO" )[1], 0 } )
+return

@@ -1,0 +1,11 @@
+::ng-deep .po-toolbar-title {
+    height: 1px !important;
+}
+
+
+.divCard {
+    text-align: center;
+    margin: auto;
+    width: 50%;
+    padding: 20px;
+}

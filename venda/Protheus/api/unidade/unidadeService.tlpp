@@ -1,0 +1,57 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Services
+
+Using Namespace Rrconsult.movimentomp.Adapters
+
+/*/{Protheus.doc} UnidadeService
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Class UnidadeService From BaseService
+    Private Data _oUnidadeAdapter
+
+  	Public Method New()
+	Public Method GetPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character )
+    Public Method FindById( cId As Character ) As Json
+EndClass
+
+/*/{Protheus.doc} New
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS UnidadeService
+	_Super:New()
+return
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos unidades
+    @author Cláudio Alves
+    @version version
+/*/
+Method GetPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character ) Class UnidadeService
+    Local jResult  := JsonObject():New()
+
+    Default nCurrentPage := 1
+    Default nPageSize := 30
+    Default cId :=""
+
+    Self:_oUnidadeAdapter := UnidadeAdapter():New()
+    Self:_oUnidadeAdapter:BuildPage( nCurrentPage, nPageSize,cId )
+
+    If ( Self:_oUnidadeAdapter:lOk )
+        jResult['succes'] := .T.
+        jResult['result'] := Self:_oUnidadeAdapter:GetJSONResponse()
+    Else
+        jResult['succes'] := .F.
+        jResult['result'] := JsonObject():New(0)
+        jResult['result']['code'] := Self:_oUnidadeAdapter:GetCode()
+        jResult['result']['message'] := "Erro ao consultar as ordens de produção"
+        jResult['result']['detailedMessage'] := Self:_oUnidadeAdapter:GetMessage()
+    EndIf
+Return jResult
+
+

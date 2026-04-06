@@ -1,0 +1,57 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} VendaController
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Class VendaController From BaseController
+    Data jResponse  as Json
+	Data nPage      as Numeric
+	Data nPageSize  as Numeric
+	Data aFilters	  as Array
+	Data oService   as Object
+
+    Public Method New() Constructor
+
+    @Get("/api/v1/poui/Cadastros/Vendas") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/Vendas
+    Public Method Get()
+ 
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class VendaController
+    _Super:New()
+Return
+
+/*/{Protheus.doc} Get
+    methodo para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method Get() Class VendaController
+    Local jQuery := oRest:GetQueryRequest()
+    Local jResult := Nil
+
+    Self:oService := VendaService():New()
+    jResult := Self:oService:GetPage(  if(!Empty(jQuery['page']),Val(jQuery['page']), nil),  if(!Empty(jQuery['pageSize']),Val(jQuery['pageSize']), nil),  if(!Empty(jQuery['id']),(jQuery['id']), nil) )
+
+    If ( jResult['succes'] )
+        oRest:SetResponse( jResult['result'] )
+    Else
+        oRest:SetFault( jResult['result']:Tojson() )
+        oRest:SetStatusCode( jResult['result']['code'] )
+    EndIf
+Return
+

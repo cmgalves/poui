@@ -1,0 +1,23 @@
+<po-page-default p-title="IMPORTAÇÃO DO ARQUIVO PARA INCLUSÃO DO PEDIDO DE VENDAS">
+  
+  
+  <!-- <div class="po-row">
+    <input type="file" (change)="convertBase64($event)">
+  </div> -->
+<po-upload 
+name = "upload"
+p-label="PO Upload"
+p-url = "https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/Transfers"> </po-upload>
+  
+  <div class="po-row">
+    <po-tabs>
+      <po-tab p-label="Arquivos importados" [p-active]="true">
+        <!--Tabela de Lista de Produtos-->
+        <po-table class="po-xl-12 po-lg-12 po-md-12 po-sm-12" [p-auto-collapse]="true" [p-columns]="transferCol"
+          [p-hide-columns-manager]="true" [p-hide-table-search]="false" [p-items]="itemsTrf" [p-sort]="true"
+          [p-striped]="true" [p-hide-table-search]="true" [p-loading]="lCarga" [p-height]="300">
+        </po-table>
+      </po-tab>
+    </po-tabs>
+  </div>
+</po-page-default>

@@ -1,0 +1,37 @@
+<div class="card">
+  <form class="form-grid" [formGroup]="programaForm">
+    <po-input class="span-3" p-label="Codigo" p-placeholder="Ex.: A010TOK" formControlName="codigo"></po-input>
+
+    <po-input
+      class="span-6"
+      p-label="Descricao"
+      p-placeholder="Descricao funcional do programa"
+      formControlName="descricao"
+    ></po-input>
+
+    <po-select class="span-3" p-label="Tipo" [p-options]="tipos" formControlName="tipo"></po-select>
+    <po-select class="span-3" p-label="Modulo" [p-options]="modulos" formControlName="modulo"></po-select>
+
+    <po-textarea
+      class="span-9"
+      p-label="Observacoes"
+      p-placeholder="Informacoes tecnicas, dependencias, notas de manutencao"
+      formControlName="observacoes"
+    ></po-textarea>
+
+    <div class="span-12 form-actions">
+      <po-button p-label="Limpar" p-kind="tertiary" (p-click)="clearForm()"></po-button>
+      <po-button p-label="Salvar" p-kind="primary" (p-click)="save()"></po-button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <po-table
+    p-striped="true"
+    [p-columns]="columns"
+    [p-items]="programas"
+    [p-actions]="tableActions"
+    [p-height]="360"
+  ></po-table>
+</div>

@@ -1,0 +1,87 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Services
+
+Using Namespace Rrconsult.movimentomp.Adapters
+
+/*/{Protheus.doc} TransferService
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+Class TransferService From BaseService
+	Private Data oTrfAdapter
+
+	Public Method New()
+	Public Method atuTransfer(cFileRec as Character)
+	Public Method getTransfer(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+EndClass
+
+/*/{Protheus.doc} New
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+method New() CLASS TransferService
+	_Super:New()
+return
+
+
+/*/{Protheus.doc} getTransfer
+    controler para retorno dos vendedores
+    @author Cláudio Alves
+    @version version
+/*/
+method getTransfer(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class TransferService
+	local jResult  := JsonObject():New()
+
+	Default nCurrentPage := 1
+	Default nPageSize := 10000
+	Default cUserCode := ''
+
+	Self:oTrfAdapter := TransferAdapter():New()
+	Self:oTrfAdapter:transfersPage(nCurrentPage, nPageSize, cUserCode)
+
+	
+	if ( Self:oTrfAdapter:lOk )
+		jResult['succes'] := .T.
+		jResult['result'] := Self:oTrfAdapter:GetJSONResponse()
+	else
+		jResult['succes'] := .F.
+		jResult['result'] := JsonObject():New(0)
+		jResult['result']['code'] := Self:oTrfAdapter:GetCode()
+		jResult['result']['message'] := "Erro ao consultar as ordens de produção"
+		jResult['result']['detailedMessage'] := Self:oTrfAdapter:GetMessage()
+	endif
+return jResult
+
+
+
+
+/*/{Protheus.doc} GetPage
+    controler para retorno dos vendedores
+    @author Cláudio Alves
+    @version version
+/*/
+
+method atuTransfer(cFileRec as Character) Class TransferService
+	local oFileRec := JsonObject():new() // Create a JSON parser object
+	local cOldArq := ''
+	local cDirOrig := ''
+	local cNewArq := ''
+
+	Default cFileRec := ''
+
+	oFileRec:FromJson(cFileRec) // Create a JSON parser object
+	cOldArq := oFileRec['Elements'][1]['FileName']
+	cDirOrig := '/http-root/httprest/httpuri/'
+	cNewArq := oFileRec['Elements'][1]['UploadName']
+
+	Self:oTrfAdapter := TransferAdapter():New()
+	aRet := Self:oTrfAdapter:dadosTransf(cDirOrig, cOldArq, cNewArq)
+
+Return aRet
+
+

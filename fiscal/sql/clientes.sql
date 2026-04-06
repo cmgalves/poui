@@ -1,0 +1,185 @@
+USE SDBP12
+GO
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+create view [dbo].[PORTALCADASTROCLIENTES]
+as
+
+    SELECT
+        EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA, A3_COD,
+        A3_NOME, A3_CODUSR, A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN, A1_SITUHID,
+        A1_TEL, A1_CONTATO, A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN, DELETADO, BLOQUEADO
+    FROM
+        (
+                                        SELECT
+                '010' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+                ISNULL(A3_COD, 'NOVEND') A3_COD,
+                ISNULL(A3_NOME, 'SEMNOM') A3_NOME,
+                ISNULL(A3_CODUSR, 'NOUSER') A3_CODUSR,
+                A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN,
+                CASE 
+            WHEN A1_SITUHID = 'A' THEN 'ATIVO' 
+            WHEN A1_SITUHID = 'I' THEN 'INATIVO' 
+            WHEN A1_SITUHID = 'F' THEN 'FECHADO' 
+            ELSE  'BRANCO' 
+        END A1_SITUHID,
+                A1_TEL, A1_CONTATO, A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+                CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+                CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+            FROM
+                SDBP12..SA1010 A LEFT JOIN
+                SDBP12..SA3010 B ON
+        1 = 1
+                    AND A1_VENDEXT = A3_COD
+                    AND B.D_E_L_E_T_ = '' LEFT JOIN
+                SDBP12..SYS_USR C ON
+        1 = 1
+                    AND A3_CODUSR = USR_ID
+
+        UNION ALL
+
+            SELECT
+                '020' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+                ISNULL(A3_COD, 'NOVEND') A3_COD,
+                ISNULL(A3_NOME, 'SEMNOM') A3_NOME,
+                ISNULL(A3_CODUSR, 'NOUSER') A3_CODUSR,
+                A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN,
+                CASE 
+            WHEN A1_SITUHID = 'A' THEN 'ATIVO' 
+            WHEN A1_SITUHID = 'I' THEN 'INATIVO' 
+            WHEN A1_SITUHID = 'F' THEN 'FECHADO' 
+            ELSE  'BRANCO' 
+        END A1_SITUHID,
+                A1_TEL, A1_CONTATO, '' A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+                CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+                CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+            FROM
+                SDBP12..SA1020 A LEFT JOIN
+                SDBP12..SA3020 B ON
+        1 = 1
+                    AND A1_VENDEXT = A3_COD
+                    AND B.D_E_L_E_T_ = '' LEFT JOIN
+                SDBP12..SYS_USR C ON
+        1 = 1
+                    AND A3_CODUSR = USR_ID
+
+        UNION ALL
+
+            SELECT
+                '030' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+                ISNULL(A3_COD, 'NOVEND') A3_COD,
+                ISNULL(A3_NOME, 'SEMNOM') A3_NOME,
+                ISNULL(A3_CODUSR, 'NOUSER') A3_CODUSR,
+                A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN,
+                CASE 
+            WHEN A1_SITUHID = 'A' THEN 'ATIVO' 
+            WHEN A1_SITUHID = 'I' THEN 'INATIVO' 
+            WHEN A1_SITUHID = 'F' THEN 'FECHADO' 
+            ELSE  'BRANCO' 
+        END A1_SITUHID,
+                A1_TEL, A1_CONTATO, '' A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+                CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+                CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+            FROM
+                SDBP12..SA1030 A LEFT JOIN
+                SDBP12..SA3030 B ON
+        1 = 1
+                    AND A1_VENDEXT = A3_COD
+                    AND B.D_E_L_E_T_ = '' LEFT JOIN
+                SDBP12..SYS_USR C ON
+        1 = 1
+                    AND A3_CODUSR = USR_ID
+
+        UNION ALL
+
+            SELECT
+                '040' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+                ISNULL(A3_COD, 'NOVEND') A3_COD,
+                ISNULL(A3_NOME, 'SEMNOM') A3_NOME,
+                ISNULL(A3_CODUSR, 'NOUSER') A3_CODUSR,
+                A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN,
+                CASE 
+            WHEN A1_SITUHID = 'A' THEN 'ATIVO' 
+            WHEN A1_SITUHID = 'I' THEN 'INATIVO' 
+            WHEN A1_SITUHID = 'F' THEN 'FECHADO' 
+            ELSE  'BRANCO' 
+        END A1_SITUHID,
+                A1_TEL, A1_CONTATO, '' A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+                CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+                CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+            FROM
+                SDBP12..SA1040 A LEFT JOIN
+                SDBP12..SA3040 B ON
+        1 = 1
+                    AND A1_VENDEXT = A3_COD
+                    AND B.D_E_L_E_T_ = '' LEFT JOIN
+                SDBP12..SYS_USR C ON
+        1 = 1
+                    AND A3_CODUSR = USR_ID
+
+        UNION ALL
+
+            SELECT
+                '050' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+                ISNULL(A3_COD, 'NOVEND') A3_COD,
+                ISNULL(A3_NOME, 'SEMNOM') A3_NOME,
+                ISNULL(A3_CODUSR, 'NOUSER') A3_CODUSR,
+                A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN,
+                CASE 
+            WHEN A1_SITUHID = 'A' THEN 'ATIVO' 
+            WHEN A1_SITUHID = 'I' THEN 'INATIVO' 
+            WHEN A1_SITUHID = 'F' THEN 'FECHADO' 
+            ELSE  'BRANCO' 
+        END A1_SITUHID,
+                A1_TEL, A1_CONTATO, '' A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+                CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+                CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+            FROM
+                SDBP12..SA1050 A LEFT JOIN
+                SDBP12..SA3050 B ON
+        1 = 1
+                    AND A1_VENDEXT = A3_COD
+                    AND B.D_E_L_E_T_ = '' LEFT JOIN
+                SDBP12..SYS_USR C ON
+        1 = 1
+                    AND A3_CODUSR = USR_ID
+)CLI
+    WHERE
+    1 = 1
+        -- AND A3_COD = '000037'
+
+/*
+    SELECT * FROM SDBP12..PORTALCADASTROCLIENTES WHERE EMPRESA = '010' AND A1_COD = '000007' 
+    select A3_CODUSR, COUNT(*) from SDBP12..SA3010 GROUP BY A3_CODUSR ORDER BY 2 DESC
+    UPDATE SDBP12..SA3010 SET A3_CODUSR = '000181' WHERE A3_CODUSR = '000016'
+
+    SELECT A1_COD,A1_LOJA,A1_NOME,A3_COD,USR_ID,A1_PESSOA,A1_TIPO,A1_END,BLOQUEADO, ITEM_ORDER  FROM ( SELECT  A1_COD,A1_LOJA,A1_NOME,A3_COD,USR_ID,A1_PESSOA,A1_TIPO,A1_END,BLOQUEADO , ROW_NUMBER() OVER (  ORDER BY A1_COD, A1_LOJA ASC ) ITEM_ORDER FROM PORTALCADASTROCLIENTES WHERE  USR_ID = '000181'   ) TRB WHERE ITEM_ORDER BETWEEN 1 AND 30
+
+SELECT * FROM SDBP12..PORTALCADASTROCLIENTES WHERE A3_CODUSR = '000437'
+
+SELECT 
+    '010' EMPRESA, A1_COD, A1_LOJA, A1_NOME, A1_PESSOA,
+    ISNULL(A3_COD, 'NOVEND') A3_COD, 
+    ISNULL(A3_NOME, 'SEMNOM') A3_NOME, 
+    ISNULL(USR_ID, 'NOUSER') USR_ID, 
+    A1_TIPO, A1_END, A1_NREDUZ, A1_CGC, A1_LCFIN, A1_SITUHID, 
+    A1_TEL, A1_CONTATO, A1_XWTSAPP, A1_EMAIL, A1_EST, A1_MUN,
+    CASE WHEN A.D_E_L_E_T_ = '*' THEN 'SIM' ELSE 'NAO' END DELETADO,
+    CASE WHEN A1_MSBLQL = '1' THEN 'SIM' ELSE 'NAO' END BLOQUEADO
+FROM 
+    SDBP12..SA1010 A LEFT JOIN
+    SDBP12..SA3010 B ON
+    1 = 1
+    AND A1_VENDEXT = A3_COD
+    AND B.D_E_L_E_T_ = '' LEFT JOIN
+    SDBP12..SYS_USR C ON
+    1 = 1
+    AND A3_CODUSR = USR_ID
+
+SELECT C5_FILIAL,C5_NUM,C5_CLIENTE,C5_LOJACLI,C5_CONDPAG,C5_TRANSP,C5_NOTA,C5_XPEDTOT,C5_TPFRETE,C5_EMISSAO, ITEM_ORDER  FROM ( SELECT  C5_FILIAL,C5_NUM,C5_CLIENTE,C5_LOJACLI,C5_CONDPAG,C5_TRANSP,C5_NOTA,C5_XPEDTOT,C5_TPFRETE,C5_EMISSAO , ROW_NUMBER() OVER (  ORDER BY  C5_NUM DESC  ) ITEM_ORDER FROM PORTALPEDIDOSVENDAS WHERE  D_E_L_E_T_ = ' ' AND C5_EMISSAO >= '20250401'   ) TRB WHERE ITEM_ORDER BETWEEN 1 AND 30
+
+*/
+
+GO

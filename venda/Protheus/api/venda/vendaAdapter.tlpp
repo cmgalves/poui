@@ -1,0 +1,73 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} VendaAdapter
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Class VendaAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character )
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS VendaAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character ) Class VendaAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 20
+	Default cId := ""
+
+	cWhere :=  " D_E_L_E_T_ = ' ' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder("A3_FILIAL, A3_COD")
+
+	If ( Self:Execute() )
+		Self:FillGetResponse()
+	EndIf
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos vendas
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class VendaAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM " + RetSqlName( 'SA3' ) + " SA3 "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "A3_FILIAL" , .T., .F., 	{ "A3_FILIAL", "C", TamSX3( "A3_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A3_COD" , .T., .F., 		{ "A3_COD", "C", TamSX3( "A3_COD" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A3_NOME"  , .T., .T., 	{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "reduz"	, "A3_NREDUZ"  , .T., .T., 	{ "A3_NREDUZ", "C", TamSX3( "A3_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "ender"	, "A3_END" , .T., .F., 		{ "A3_END", "C", TamSX3( "A3_END" )[1], 0 } )
+	Self:AddMapFields( "cnpj"	, "A3_CGC" , .T., .F., 		{ "A3_CGC", "C", TamSX3( "A3_CGC" )[1], 0 } )
+	Self:AddMapFields( "email"	, "A3_EMAIL" , .T., .F., 	{ "A3_EMAIL", "C", TamSX3( "A3_EMAIL" )[1], 0 } )
+
+Return

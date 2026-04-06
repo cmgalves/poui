@@ -1,0 +1,3 @@
+ng new nome_projeto --no-standalone
+npm install
+ng add @po-ui/ng-components

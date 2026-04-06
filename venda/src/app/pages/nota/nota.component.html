@@ -1,0 +1,22 @@
+<po-page-default  >
+  <div class="po-row">
+    <h1>RELAÇÃO DAS NOTAS FISCAIS.
+      
+    </h1> 
+  </div>
+  <div class="po-row">
+  <po-tabs>
+      <po-tab p-label="Relação de Notas" [p-active]="true">
+        <!--Tabela de Lista de Produtos-->
+        <po-table class="po-xl-12 po-lg-12 po-md-12 po-sm-12" [p-auto-collapse]="true" [p-columns]="colunas"
+          [p-hide-columns-manager]="true" [p-hide-table-search]="false" [p-items]="items" [p-sort]="true"
+          [p-striped]="true" [p-hide-table-search]="true" [p-loading]="lCarga"
+          [p-height]="500">
+        </po-table>
+      </po-tab>
+
+    </po-tabs>
+
+  </div>
+
+</po-page-default>

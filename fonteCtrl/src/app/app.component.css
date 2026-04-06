@@ -1,0 +1,74 @@
+:host ::ng-deep po-menu.protheus-left-menu .po-menu,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-container,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-body,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-header-template,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-footer {
+  background-color: #1f2933;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-item,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-item-link,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-filter,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-collapse-button,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-footer,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-footer i,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-group-icon {
+  color: #d8e0e7;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-item:not(.po-menu-item-no-data):hover,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-item-link:hover .po-menu-item {
+  background-color: #2f3a45;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-item-selected {
+  background-color: #3a4753;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-filter {
+  background-color: #2a3440;
+  border-color: #435160;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-filter::placeholder {
+  color: #a6b4c2;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-container,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #6f2f39;
+  background: linear-gradient(180deg, rgba(111, 47, 57, 0.12) 0%, rgba(111, 47, 57, 0.3) 100%);
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child .po-menu-item,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child .po-menu-item-link,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child .po-menu-icon-item {
+  color: #ffd7dc;
+}
+
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child .po-menu-item:not(.po-menu-item-no-data):hover,
+:host ::ng-deep po-menu.protheus-left-menu .po-menu-list-item:last-child .po-menu-item-link:hover .po-menu-item {
+  background-color: #7f3642;
+}
+
+:host ::ng-deep po-toolbar .po-toolbar-title,
+:host ::ng-deep po-toolbar .po-toolbar-title-text {
+  font-size: 1.35rem;
+  line-height: 1.4;
+}

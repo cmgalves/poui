@@ -1,0 +1,75 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} NotaAdapter
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+Class NotaAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+method New() CLASS NotaAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+method BuildPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class NotaAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 10000
+	Default cUserCode := ''
+
+	cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( " F2_DOC, F2_SERIE DESC " )
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+method _ConfigJsonResultSet() Class NotaAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALNOTAFISCAL "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "F2_FILIAL" , .T., .F., 	{ "F2_FILIAL", "C", TamSX3( "F2_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "nota"	, "F2_DOC" , .T., .F., 		{ "F2_DOC", "C", TamSX3( "F2_DOC" )[1], 0 } )
+	Self:AddMapFields( "serie"	, "F2_SERIE" , .T., .F., 	{ "F2_SERIE", "C", TamSX3( "F2_SERIE" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A1_COD"  , .T., .T., 	{ "A1_COD", "C", TamSX3( "A1_COD" )[1], 0 } )
+	Self:AddMapFields( "loja"	, "A1_LOJA"  , .T., .T., 	{ "A1_LOJA", "C", TamSX3( "A1_LOJA" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A1_NOME"  , .T., .T., 	{ "A1_NOME", "C", TamSX3( "A1_NOME" )[1], 0 } )
+	Self:AddMapFields( "fant"	, "A1_NREDUZ"  , .T., .T., 	{ "A1_NREDUZ", "C", TamSX3( "A1_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "vendext", "A3_COD"  , .T., .T., 	{ "A3_COD", "C", TamSX3( "A3_COD" )[1], 0 } )
+	Self:AddMapFields( "nomvend", "A3_NOME"  , .T., .T., 	{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "emissao", "F2_EMISSAO" , .T., .F., 	{ "F2_EMISSAO", "D", TamSX3( "F2_EMISSAO" )[1], 0 } )
+return

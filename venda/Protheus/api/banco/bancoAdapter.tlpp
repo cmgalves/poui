@@ -1,0 +1,73 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} BancoAdapter
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Class BancoAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric, cFil as Character, cBanco as Character )
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS BancoAdapter
+	_Super:New( 'GET', .T. )
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric, cFil as Character, cBanco as Character ) Class BancoAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 20
+    Default cFil := ''
+    Default cBanco := ''
+
+	cWhere :=  " D_E_L_E_T_ = ' ' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( "A6_FILIAL, A6_COD" )
+
+	If ( Self:Execute() )
+		Self:FillGetResponse()
+	EndIf
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class BancoAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM " + RetSqlName( 'SA6' ) + " SA6 "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "A6_FILIAL" , .T., .F., 	{ "A6_FILIAL", "C", TamSX3( "A6_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A6_COD" , .T., .F., 		{ "A6_COD", "C", TamSX3( "A6_COD" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A6_NOME"  , .T., .T., 	{ "A6_NOME", "C", TamSX3( "A6_NOME" )[1], 0 } )
+	Self:AddMapFields( "reduz"	, "A6_NREDUZ"  , .T., .T., 	{ "A6_NREDUZ", "C", TamSX3( "A6_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "ender"	, "A6_END" , .T., .F., 		{ "A6_END", "C", TamSX3( "A6_END" )[1], 0 } )
+	Self:AddMapFields( "agencia", "A6_AGENCIA" , .T., .F., 	{ "A6_AGENCIA", "C", TamSX3( "A6_AGENCIA" )[1], 0 } )
+	Self:AddMapFields( "conta"	, "A6_NUMCON" , .T., .F., 	{ "A6_NUMCON", "C", TamSX3( "A6_NUMCON" )[1], 0 } )
+
+Return

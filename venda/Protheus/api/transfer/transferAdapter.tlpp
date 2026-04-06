@@ -1,0 +1,1028 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} TransferAdapter
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+Class TransferAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+	Public Method New()
+	Public Method transfersPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character)
+	Public Method dadosTransf(cDirOrig as Character, cOldArq as Character, cNewArq as Character)
+	Private Method _ConfigTransferJsonResultSet()
+	Private Method procArquivos(cEmp as Character, cFil as Character, cArq as Character, cVend as Character, cFile1 as Character)
+	Private Method validaArquivo(cArq as Character)
+	Private Method validaVersao(cVend as Character, cArq as Character)
+endClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+method New() CLASS TransferAdapter
+	_Super:New( 'GET', .T. )
+	Self:_ConfigTransferJsonResultSet()
+return
+
+/*/{Protheus.doc} transfersPage
+    controler para retorno dos arquivos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+method transfersPage(nCurrentPage As Numeric, nPageSize As Numeric, cUserCode as Character) Class TransferAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 20
+	Default cUserCode := ''
+
+	if empty(cUserCode)
+		cWhere :=  " A3_CODUSR <> ' ' "
+	else
+		cWhere :=  " A3_CODUSR = '" + cUserCode + "' "
+	endif
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder( "PA3_DTINTE, PA3_HRINTE ")
+
+	if ( Self:Execute() )
+		Self:FillGetResponse()
+	endif
+return
+
+
+/*/{Protheus.doc} dadosTransf
+    controler para retorno dos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+method dadosTransf(cDirOrig as Character, cOldArq as Character, cNewArq as Character) Class TransferAdapter
+	local xa 		:=	0
+	local xt 		:=	0
+	local aArq 		:=	DIRECTORY(cDirOrig + cNewArq, 'D')
+	local cRaiz		:=	'\01_Hidroall\PEDIDOS'
+	local fAqr		:=	''
+	local cMes		:=	''
+	local cAno		:=	''
+	local cVendCod	:=	''
+	local cVendNom	:=	''
+	local cRetCopy	:=	''
+	local aVend		:=	{}
+	local aXx1		:=	{}
+	local aDir		:=	{}
+	local aSavArea	:=	{PA3->(getArea()),getArea()}
+
+	FT_FUSE(cDirOrig + cNewArq)
+	FT_FGOTOP()
+	while !FT_FEOF()
+		cLinha := FT_FREADLN()
+		fAqr += alltrim(cLinha) + CRLF
+		if !empty(cLinha)
+			// dados do vendedor
+			if left(cLinha, 3) == 'XX1'
+				aXx1 := StrTokArr(cLinha, '|')
+				aVend := StrTokArr(aXx1[3], '-')
+				cVendCod := StrZero(GetDToVal(alltrim(aVend[1])), 6, 0) //GetDToVal(cTexto)
+				cVendNom := alltrim(aVend[2])
+			endif
+			// dados da data da geração do arquivo
+			if left(cLinha, 2) == 'FI'
+				aDia := StrTokArr(subs(cLinha, 5, 19), ' ')
+				cMes := Strzero(month(cTod(aDia[1])),2)
+				cAno := Strzero(Year(cTod(aDia[1])),4)
+			endif
+		end
+		FT_FSKIP()
+	end
+
+	aDir := {cRaiz, cRaiz + '\' + cVendCod, cRaiz + '\' + cVendCod + '\' + cAno, cRaiz + '\' + cVendCod + '\' + cAno + '\' + cMes, cRaiz + '\' + cVendCod + "\Erros", cRaiz + '\' + cVendCod + "\Log" }
+
+	xt = len(aDir)
+
+	if xt > 0
+		for xa := 1 to xt
+			if !ExistDir(aDir[xa])
+				MakeDir(Trim(aDir[xa]))
+			endif
+			conout(aDir[xa])
+		next xa
+	endif
+
+	cRetCopy := __CopyFile(cDirOrig + cNewArq,  cRaiz + '\' + cVendCod + '\' + cAno + '\' + cMes + '\' + cOldArq)
+
+	PA3->(DbSelectArea('PA3'))
+	PA3->(DbSetOrder(1))
+	if dbSeek(Fwxfilial('PA3') + alltrim(cOldArq))
+		aRet := {.t., 'Arquivo Já Importado'}
+	else
+		PA3->(Reclock('PA3', .T.))
+		PA3->PA3_ARQUIV := cOldArq
+		PA3->PA3_VENDED := cVendCod
+		PA3->PA3_NOME := cVendNom
+		PA3->PA3_DTINTE := cTod(aDia[1])
+		PA3->PA3_HRINTE := aDia[2]
+		PA3->PA3_ANO := cAno
+		PA3->PA3_MES := cMes
+		PA3->PA3_CONTEU := fAqr
+		PA3->PA3_TAMANH := aArq[1,2]
+		PA3->PA3_SITUAC := 'Arquivo Importado com Sucesso'
+		PA3->(MsUnlock())
+		aRet := {.t., 'Arquivo Importado com Sucesso'}
+	endif
+
+	aRet := Self:procArquivos('01', '01', cRaiz + '\' + cVendCod + '\' + cAno + '\' + cMes + '\' + cOldArq, cVendCod, cOldArq)
+
+	aEval(aSavArea, {|x| iif(!empty(x[1]), (x[1])->(restArea(x)), .F.)})
+
+return aRet
+
+
+
+/*/{Protheus.doc} _ConfigTransferJsonResultSet
+    controler para retorno dos arquivos transfers
+    @author Cláudio Alves
+    @version version
+/*/
+method _ConfigTransferJsonResultSet() Class TransferAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM PORTALARQUIVOSIMPORTACAO "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "vend"	, "PA3_VENDED" , .T., .F., 	{ "PA3_VENDED", "C", TamSX3( "PA3_VENDED" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A3_NOME" , .T., .F., 	{ "A3_NOME", "C", TamSX3( "A3_NOME" )[1], 0 } )
+	Self:AddMapFields( "mes"	, "PA3_MES"  , .T., .T., 	{ "PA3_MES", "C", TamSX3( "PA3_MES" )[1], 0 } )
+	Self:AddMapFields( "ano"	, "PA3_ANO"  , .T., .T., 	{ "PA3_ANO", "C", TamSX3( "PA3_ANO" )[1], 0 } )
+	Self:AddMapFields( "dtinteg", "PA3_DTINTE"  , .T., .T., { "PA3_DTINTE", "C", TamSX3( "PA3_DTINTE" )[1], 0 } )
+	Self:AddMapFields( "hrinteg", "PA3_HRINTE" , .T., .F.,	{ "PA3_HRINTE", "C", TamSX3( "PA3_HRINTE" )[1], 0 } )
+	Self:AddMapFields( "arquivo", "PA3_ARQUIV" , .T., .F.,	{ "PA3_ARQUIV", "C", TamSX3( "PA3_ARQUIV" )[1], 0 } )
+	Self:AddMapFields( "tamanho", "PA3_TAMANH" , .T., .F.,	{ "PA3_TAMANH", "C", TamSX3( "PA3_TAMANH" )[1], 0 } )
+	Self:AddMapFields( "codusr" , "A3_CODUSR" , .T., .F.,	{ "A3_CODUSR", "C", TamSX3( "A3_CODUSR" )[1], 0 } )
+
+return
+
+
+
+
+/*/{Protheus.doc} procArquivos
+    Processamento dos arquivos enviados
+    @author Cláudio Alves
+    @version version
+/*/
+method procArquivos(cEmp as Character, cFil as Character, cArq as Character, cVend as Character, cFile1 as Character) Class TransferAdapter
+	local lProcessa		:=	.F.
+	local nBaseDup		:=	0
+	local aRet			:=	{}
+	local aITEMBN 		:=	{}
+	local nTotal		:=	0
+	local nValparc		:=	0
+	local nParcelas		:=	0
+	local lDoPrice		:=	.F.
+	local xn			:=	0
+	local xq			:=	0
+	local cArq1 		:=	""
+	local _aCp			:=	""
+	private cErrorLog	:=	""
+	private lMsErroAuto	:=	.F.
+	private cOrcamento	:=	""
+	private _cVersao	:=	""
+	default cEmp		:=	"01"
+	default cFil		:=	"01"
+	default cArq		:=	"\01_Hidroall\Pedidos\V271__2216012021 011108_012919-01-ederson francisco de medeiros.transfer"
+	default cVend		:=	"0 00022"
+	default cFile1		:=	"V271__2216012021 011108_012919-01-ederson francisco de medeiros.transfer"
+
+	_cCp := SUPERGETMV("HD_TRF0031",,'{{"P01","20230918",7,19},{"P02","20230918",14,10},{"P03","20230925",7,21},{"P04","20230925",14,11},{"P05","20230925",7,19},{"P06","20230925",14,10},{"P07","20231002",7,21},{"P08","20231002",14,11}}')
+	_aCp := &(_cCp)
+
+	cArqTST := substr(cArq,2,1000)
+
+	if Self:validaArquivo(cFile1)
+		cErrorLog  := "Arquivo já  Recebido " + cArq
+		cErrorLog  += " no Orcamento:" + cOrcamento
+		cErrorLog  += " Não pode ser processado novamente."
+		aRet := {.f., cErrorLog}
+		return(aRet)
+	endif
+
+	if Self:validaVersao(cVend, cFile1)
+		_cVersao := substring(cFile1, 1, 4)
+		xVersao := substring(cFile1, 4, 1)
+		if xVersao  == "_"
+			_cVersao := substring(cFile1,1,5)
+		endif
+		cVigente := GETMV("HD_VERTRF")
+		cErrorLog  := "Lista de Preços" + _cVersao + " fora de vigencia: "
+		cErrorLog  += cArq
+		cErrorLog  += "Favor redigitar na(s) lista(s) Vigente(s)" + cVigente + " "
+		aRet := {.f., cErrorLog}
+		return(aRet)
+	endif
+
+	FT_FUse(cArq)
+	FT_FGOTOP()
+	aCabec1 := {}
+	aItem1  := {}
+	aCabec := {}
+	aItem  := {}
+	aCabeSc5 := {}
+	aItemC6  := {}
+	aItenSC6  := {}
+	aItens := {}
+	aBonus := {}
+	aBonIt := {}
+	cError := ""
+	cWarning := ""
+	cSup := ""
+	cInt := ""
+	nLin := 0
+	while !FT_FEof()
+		cBuffer := FT_FReadln()
+		if EMPTY(cBuffer)
+			FT_FSkip()
+			Loop
+		else
+			nLin++
+		endif
+		if Substr(cBuffer,1,3) == "XX1" .and. nLin == 1
+			aVend := StrTokArr( cBuffer, "|" )
+			cVend := aVend[2]
+			cInt  := substr(aVend[3],1,3)
+			cSup  := substr(aVend[4],1,3)
+			cVend := GetDToVal(cVend)
+			cInt  := GetDToVal(cInt)
+			cSup  := GetDToVal(cSup)
+			cVend := Strzero(cVend,6)
+			cInt  := Strzero(cInt,6)
+			cSup  := Strzero(cSup,6)
+		endif
+
+		if Substr(cBuffer, 1, 2) == "CA"
+			aCabec1 := StrTokArr( cBuffer, "|" )
+			cLista  := IIF(Len(aCabec1)>=35,aCabec1[35],"241")
+			lRet:=.T.
+			cChave := Replace( aCabec1[20] , "-" , "")
+			Dbselectarea("SA1")
+			Dbsetorder(1)
+			if DBSEEK( Fwxfilial("SA1") + cChave,.T.)
+				nOrder := 1
+			else
+				nOrder := 3
+				cChave := aCabec1[2]
+			endif
+
+			Dbselectarea("SA1")
+			Dbsetorder(nOrder)
+			if DBSEEK(Fwxfilial("SA1") + cChave, .T.)
+				if SA1->A1_CODCONC = 'E' // CLIENTE SEM CREDITO
+					cErrorLog  := cFile1
+					cErrorLog  += " Cliente sem crédito!!! Favor Contatar Financeiro. "
+					aRet := {.f., cErrorLog}
+					return(aRet)
+				endif
+				if SA1->A1_MSBLQL =="1"
+					while !EOF() .and.  SA1->A1_CGC==aCabec1[2]  .and. lRet
+						if SA1->A1_MSBLQL =="1"
+							lRet :=.T.
+							SA1->(DBSKIP())
+						else
+							if SA1->A1_CGC==aCabec1[2]
+								lRet:=.F.
+							else
+								lRet:=.T.
+							endif
+						endif
+					end
+				endif
+
+				xBanco:=SA1->A1_BCO1
+				cEst:=SA1->A1_EST
+				cTab:="004"
+				lProcessa:=.T.
+
+				if EMPTY(cInt)
+					cInt:=SA1->A1_VENDINT
+				endif
+				if EMPTY(cSup)
+					cSuper:=POSICIONE("SA3",1,Fwxfilial("SA3")+cInt,"A3_SUPER")
+				endif
+				cMes    :=Strzero(month(date()),2)
+				cAno    :=Strzero(Year(date()),4)
+				cRaiz   :="\01_Hidroall\PEDIDOS"
+				cNivel1 := cRaiz+"\"+cVend
+				cDirAno := cNivel1+"\"+cAno
+				cDirMes := cDirAno+"\"+cMes
+				cErro   := cNivel1+"\Erros"
+				cLog    := cNivel1+"\Log"
+				cExterno:=Posicione("SA3",1,Fwxfilial("SA3")+cVend,"A3_CODUSR")
+				cExterno:=UsrRetName(cExterno)
+				if cVend =="000107" .or.  cVend =="000096" .or. cVend =="000111" // .or. cVend =="000099"
+					cInterno:=Posicione("SA3",1,Fwxfilial("SA3")+"000109","A3_CODUSR")
+					cInterno:=UsrRetName(cInterno)
+				else
+					cInterno:=Posicione("SA3",1,Fwxfilial("SA3")+cINT,"A3_CODUSR")
+					cInterno:=UsrRetName(cInterno)
+				endif
+			else
+				cErrorLog  := cFile1
+				cErrorLog  += " Cliente sem CAstrado Não pode ser pedido incluido"
+				aRet := {.f., cErrorLog}
+				return(aRet)
+			endif
+			cCondPag   :=substr(aCabec1[5],1,3)
+			cTipoVenda :=Substr(aCAbec1[4],1,2)
+
+			if xBanco != "777" .and.  cCondPag == '001' .and.  (cTipoVenda == "02" .or. cTipoVenda == "04" .or. cTipoVenda == "06")
+				HttpPost->txtFile := cFile1 + "<BR><BR>Cliente  Cadastrado para VENDA FUTURA a Prazo contate financeiro para Incluir pedidos A VISTA"
+				cDe := cExterno
+				cPara := cInterno + ";Administrador;luiz carlos;"
+				httpPost->txtFile := (HttpPost->txtFile)
+				cAssunto := 'Orçamento Pendente Por Tipo Pagamento'
+				cCorpo := httpPost->txtFile
+				cPrioridade := '1'     // “0” – Alta,   “1” – Normal, “2” - Baixa
+				Return(HttpPost->txtFile)
+			endif
+
+			if xBanco == "777" .and.  cCondPag != '001'.and.  (cTipoVenda == "02" .or. cTipoVenda == "04" .or. cTipoVenda == "06")
+				HttpPost->txtFile:=cFile1 + "<BR><BR>Cliente  Cadastrado para VENDA FUTURA A Vista  contate financeiro para Incluir pedidos  A PRAZO"
+				cDe := cExterno
+				cPara := cInterno+";Administrador;luiz carlos;"
+				httpPost->txtFile:=(HttpPost->txtFile)
+				cAssunto := 'Orçamento Pendente Por Tipo Pagamento'
+				cCorpo := httpPost->txtFile
+				cPrioridade := '1'     // “0” – Alta,   “1” – Normal, “2” - Baixa
+				Return(HttpPost->txtFile)
+			endif
+
+			nDesc1     := GetDToVal(strtran(aCabec1[6],",","."))
+			nDesc2     := GetDToVal(strtran(aCabec1[7],",","."))
+			nDesc3     := GetDToVal(strtran(aCabec1[8],",","."))
+			nDesc4     := 0
+			nParametro := GetDToVal(strtran(aCabec1[3],",","."))
+			nCaixinha  := GetDToVal(strtran(aCabec1[9],",","."))
+			cFrete     := alltrim(aCabec1[9])
+			if nCaixinha < 0
+				nCaixinha := 0
+			endif
+
+			cTransp    := alltrim(aCabec1[19])
+			cFrete     := IIF(substr(cTransp,1,2)=="01","C","F")
+			if lProcessa
+				cTipoVenda := Substr(aCAbec1[4],1,2)
+				cFil := if(aCabec1[11]=="RJ","04","01")
+				cOrcamento := GETSXENUM("SCJ","CJ_NUM")     //CriaVar("CJ_NUM",.T.)
+				Dbselectarea("SCJ")
+				Dbsetorder(1)
+				if Dbseek(Fwxfilial("SCJ")+cOrcamento,.T.)
+					while !EOF() .and. cOrcamento == SCJ->CJ_NUM
+						cOrcamento:=SOMA1(cOrcamento)
+						SCJ->(DBSKIP())
+					end
+				endif
+
+				nOpcAuto := 3
+
+				//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
+				//³Monta array de cabecalho³
+				//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+				aAdd(aCabec,{"CJ_NUM"    ,cOrcamento,Nil})
+				aAdd(aCabec,{"CJ_CLIENTE",SA1->A1_COD,Nil})
+				aAdd(aCabec,{"CJ_LOJA"   ,SA1->A1_LOJA,Nil})
+				aAdd(aCabec,{"CJ_NOMCLI" ,SA1->A1_NOME,Nil})
+				aAdd(aCabec,{"CJ_CONDPAG",cCondPag,NIL})
+				aAdd(aCabec,{"CJ_VEND1",cVend,NIL})
+				aAdd(aCabec,{"CJ_COMIS1",POSICIONE("SA3",1,Fwxfilial("SA3")+cVEND,"A3_COMIS"),NIL})
+				aAdd(aCabec,{"CJ_VEND2",cInt,NIL})
+				aAdd(aCabec,{"CJ_COMIS2",POSICIONE("SA3",1,Fwxfilial("SA3")+cInt,"A3_COMIS"),NIL})
+				aAdd(aCabec,{"CJ_VEND3",cSup,NIL})
+				aAdd(aCabec,{"CJ_COMIS3",POSICIONE("SA3",1,Fwxfilial("SA3")+cSup,"A3_COMIS"),NIL})
+				nParametro := if (nParametro=0, 0.01,nParametro)
+				aAdd(aCabec,{"CJ_TABELA",cLista,NIL})
+				aAdd(aCabec,{"CJ_DESC1",nDesc1,NIL})
+				aAdd(aCabec,{"CJ_DESC2",nDesc2,NIL})
+				aAdd(aCabec,{"CJ_DESC3",nDesc3,NIL})
+				aAdd(aCabec,{"CJ_DESC4",nDesc4,NIL})
+				aAdd(aCabec,{"CJ_TPFRETE",cFrete,NIL})
+				aAdd(aCabec,{"CJ_XPARAME",nParametro,NIL})
+				aAdd(aCabec,{"CJ_XCAIXIN",nCaixinha,NIL})
+				aAdd(aCabec,{"CJ_XTXTARQ",cFile1,NIL})
+				aAdd(aCabec,{"CJ_XTPVEN",cTipoVenda,NIL})
+
+				if cTipoVenda=="02" .or. cTipoVenda=="04" .or. cTipoVenda=="06"
+					aAdd(aCabeSc5,{"C5_NUM"    ,cOrcamento,Nil})
+					aAdd(aCabeSc5,{'C5_TIPO'   , 'N'            , Nil}) //Tipo de Pedido
+					aAdd(aCabeSc5,{"C5_CLIENTE",SA1->A1_COD,Nil})
+					aAdd(aCabeSc5,{"C5_LOJA"   ,SA1->A1_LOJA,Nil})
+					aAdd(aCabeSc5,{"C5_CLIENT",SA1->A1_COD,Nil})
+					aAdd(aCabeSc5,{"C5_LOJACLI"   ,SA1->A1_LOJA,Nil})
+					aAdd(aCabeSc5,{"C5_CONDPAG",cCondPag,NIL})
+					aAdd(aCabeSc5,{'C5_LIBEROK', 'S', Nil}) //Liberacao Total
+					aAdd(aCabeSc5,{"C5_VEND1",cVEND,NIL})
+					aAdd(aCabeSc5,{"C5_VEND2",cINT,NIL})
+					aAdd(aCabeSc5,{"C5_TABELA",cLista,NIL})
+					aAdd(aCabec,{"C5_COMIS1",POSICIONE("SA3",1,Fwxfilial("SA3")+cVend,"A3_COMIS"),NIL})
+					aAdd(aCabec,{"C5_VEND2",cINT,NIL})
+					aAdd(aCabec,{"C5_COMIS2",POSICIONE("SA3",1,Fwxfilial("SA3")+cINT,"A3_COMIS"),NIL})
+					aAdd(aCabec,{"C5_VEND3",cSup,NIL})
+					aAdd(aCabec,{"C5_COMIS3",POSICIONE("SA3",1,Fwxfilial("SA3")+cSup,"A3_COMIS"),NIL})
+					aAdd(aCabeSc5,{"C5_DESC1",nDesc1,NIL})
+					aAdd(aCabeSc5,{"C5_DESC2",nDesc2,NIL})
+					aAdd(aCabeSc5,{"C5_DESC3",nDesc3,NIL})
+					aAdd(aCabeSc5,{"C5_DESC4",nDesc4,NIL})
+					aAdd(aCabeSc5,{"C5_DESC4",nDesc4,NIL})
+					aAdd(aCabeSc5,{"C5_XVENDA",'E',NIL})
+					aAdd(aCabeSc5,{"C5_XPARAMA",nParametro,NIL})
+					aAdd(aCabeSc5,{"C5_XCAIXIN",nCaixinha,NIL})
+					aAdd(aCabeSc5,{"C5_TPFRETE","S",NIL})
+					aAdd(aCabeSc5,{"C5_XTPVEN",cTipoVenda,NIL})
+					aAdd(aCabeSc5,{"C5_TRANSP","000039",NIL})
+					aAdd(aCabeSc5,{"C5_REDESP","000039",NIL})
+				endif
+			else
+				FT_FUse()
+				nStatus2 := frename(cArq, cErro+cArq)
+				cErrorLog := "CNPJ INFORMADO NO ORÇAMENTO INVALIDO " + cVend
+				aRet := {.f., cErrorLog}
+				return(aRet)
+			end
+
+		elseif Substr(cBuffer,1,3) == "PRM"
+			aPromo := StrTokArr(cBuffer, "|" )
+			cPromo := substr(aPromo[3],1,3)
+			if cPromo == "000"
+				cPromo := "203"
+			elseif cPromo == "002"
+				cPromo := "203"
+			elseif cPromo == "003"
+				cPromo := "203"
+			elseif cPromo == "004"
+				cPromo := "203"
+			endif
+			cVendFut := alltrim(aPromo[2])
+			if Date()>=Stod("20190701") .and. Date()<=Stod("20190731")
+				cVendFut:="1520/20/20/40"
+			elseif Date()>=Stod("20190801") .and. Date()<=Stod("20190831")
+				cVendFut:="30/20/50"
+			elseif Date()>=Stod("20190901") .and. Date()<=Stod("20190930")
+				cVendFut:="40/60"
+			elseif Date()>=Stod("20191001") .and. Date()<=Stod("20191031")
+				cVendFut:="40/60"
+			elseif Date()>=Stod("20191101") .and. Date()<=Stod("20191130")
+				cVendFut:="40/60"
+			endif
+
+			aAdd(aCabec,{"CJ_TABELA",cLista,NIL})
+
+			if cTipoVenda=="02" .or. cTipoVenda=="04" .or. cTipoVenda=="06"
+				//aAdd(aCabeSc5,{"C5_TABELA","041",NIL})
+				aAdd(aCabeSc5,{"C5_XPROMO",cPromo,NIL})
+				aAdd(aCabeSc5,{"C5_XPERCVF",cVendFut,NIL})
+			endif
+
+		elseif Substr(cBuffer,1,4) == "OBS|"
+			aObserv := StrTokArr( cBuffer, "|" )
+			cObserva := alltrim(aObserv[2])+cTransp
+			aAdd(aCabec,{"CJ_XOBSERV",cObserva,NIL} )
+			if cTipoVenda == "02" .or. cTipoVenda=="04" .or. cTipoVenda == "06"
+				aAdd(aCabeSc5,{"C5_MENNOTA",cObserva,NIL})
+			endif
+		elseif Substr(cBuffer,1,3)=="XX2"
+			aObserv := StrTokArr( cBuffer, "|" )
+			cObserva := alltrim(aObserv[2])
+			aAdd(aCabec,{"CJ_XEMAIL",cObserva,NIL})
+			if cTipoVenda=="02" .or. cTipoVenda=="04" .or. cTipoVenda=="06"
+				aAdd(aCabeSc5,{"C5_XEMAIL",cObserva,NIL})
+			endif
+		elseif Substr(cBuffer,1,3)=="PAG"
+			xPagar := StrTokArr( cBuffer, "|" )
+			cPagar := Replace(xPagar[2],"099-","")
+			cPagar := Replace(cPagar,"/ DIAS","")
+			aPagar := StrTokArr( cPagar,"/" )
+			nParcelas := IF(LEN(xPagar) > 2,Val(xPagar[3]),Len(aPagar))
+			if cCondpag == "099"
+				cParcela := "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0"
+				xq := 1
+				nParcelas := Len(aPagar)
+				v1 := strtran(aCabec1[13],",",".")
+				v2 := strtran(aCabec1[16],",",".")
+				nBaseDup := val(v1)-val(v2)
+				nValParc := round((nBaseDup/nParcelas),2)
+				nTOtal := 0
+				for xn := 1 to nParcelas
+					nTotal += nValparc
+					cParc := ("CJ_PARC"+Substr(cParcela,xq,1))
+					cData := ("CJ_DATA"+Substr(cParcela,xq,1))
+					cParcC5 := ("C5_PARC"+Substr(cParcela,xq,1))
+					cDataC5 := ("C5_DATA"+Substr(cParcela,xq,1))
+					if xn = nParcelas
+						nValparc:=nBAsedup-nTotal+nValparc
+					endif
+					aAdd(aCabec, {cParc, nValParc, NIL})
+					dData := (dDatabase + val(aPagar[xn]))
+					aAdd(aCabec, {cData, dData, NIL})
+					if cTipoVenda == "02" .or. cTipoVenda == "04" .or. cTipoVenda == "06"
+						aAdd(aCabeSc5, {cParcC5, nValParc, NIL})
+						dData := (dDatabase + val(aPagar[xn]))
+						aAdd(aCabeSc5, {cDataC5, dData, NIL})
+					endif
+					xq++
+				next xn
+			endif
+			nPosTab	:= Ascan(_aCp,{|x|Alltrim(X[1])==cCondpag})
+			if nPosTab>0
+				xi := len(_aCp)
+				cParcela := "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0"
+				aCabec[5][2] := "099"
+				xDataIni  := stod(_aCp[nPosTab,2])
+				nPrazo    := _aCp[nPosTab,3]
+				nParcelas := _aCp[nPosTab,4]
+				xq := 1
+				v1 := strtran(aCabec1[13],",",".")
+				v2 := strtran(aCabec1[16],",",".")
+				nBaseDup := val(v1)-val(v2)
+				nValParc := round((nBaseDup/nParcelas),2)
+				nTotal := 0
+				for xn := 1 to nParcelas
+					nTotal  += nValparc
+					cParc   := ("CJ_PARC"+Substr(cParcela,xq,1))
+					cData   := ("CJ_DATA"+Substr(cParcela,xq,1))
+					cParcC5 := ("C5_PARC"+Substr(cParcela,xq,1))
+					cDataC5 := ("C5_DATA"+Substr(cParcela,xq,1))
+					if nx=nParcelas
+						nValparc:=nBAsedup-nTotal+nValparc
+					endif
+					aAdd(aCabec,{cParc,nValParc,NIL})
+					aAdd(aCabec,{cData,xDataIni,NIL})
+					if cTipoVenda=="02" .or. cTipoVenda=="04" .or. cTipoVenda=="06"
+						aCabeSc5[7][2]:="099"
+						aAdd(aCabeSc5,{cParcC5,nValParc,NIL})
+						aAdd(aCabeSc5,{cDataC5,xDataIni,NIL})
+					endif
+					xDataIni += nPrazo
+					xq++
+				next xn
+
+			endif
+		elseif Substr(cBuffer,1,3)=="BNF"
+			cNumIte := soma1(cNumIte)
+			aItem1 := StrTokArr( cBuffer,"|" )
+
+			aITem1[2] :=  IIF(alltrim(aITem1[2])=="1053-E","1053           ",aITem1[2])
+			DbSelectArea("SB1")
+			DbsetOrder(1)
+			Dbseek(Fwxfilial()+ aITem1[2],.T.)
+			nQtde   := Val(STRTRAN(aITem1[6],",","."))
+			nPrcVEn := Val(STRTRAN(aITem1[7],",","."))
+			cTes    := aITem1[3]
+			cTesCob := aITem1[4]
+
+			lSuframa := !Empty(SA1->A1_SUFRAMA) .and. !Empty(SA1->A1_CODMUN)
+			lContrib :=SA1->A1_CONTRIB=="1"
+			lRegSimProd   := SB1->B1_REGESIM=="1"
+			lRegSimCLi    := SA1->A1_REGESIM=="1"
+			nValIvaRegSim := SA1->A1_PERCATM
+			cGrpCli       := SA1->A1_GRPTRIB
+			if cTipoVenda$"02|04|06"
+				cTes :=U_BUSCATES("B3",cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+			else
+				cTes :=U_BUSCATES("B1",cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+			endif
+
+			aAdd(aItem,{'CK_NUM'    , cOrcamento      , Nil})
+			aAdd(aItem,{'CK_ITEM'   , cNumIte       , Nil})
+			aAdd(aItem,{'CK_PRODUTO', aITem1[2]   , Nil})
+			aAdd(aItem,{'CK_UM'     , SB1->B1_UM   , Nil})
+			aAdd(aItem,{'CK_LOCAL'  , SB1->B1_LOCPAD   , Nil})
+			aAdd(aItem,{'CK_QTDVEN' , nQtde   , Nil})
+			aAdd(aItem,{'CK_PRUNIT ',nPrcVEn     , Nil})
+			aAdd(aItem,{'CK_PRCVEN ',nPrcVEn     , Nil})
+			aAdd(aItem,{'CK_XPRNEG' ,nPrcVEn    , Nil})
+			aAdd(aItem,{'CK_TES'    , cTes         , Nil})
+			aAdd(aItem,{'CK_FILVEN'    , cFil         , Nil})
+			aAdd(aItem,{'CK_FILENT'    , cFil         , Nil})
+			aAdd(aITENS, aItem)
+			aItem := {}
+
+			if cTipoVenda=="02" .or. cTipoVenda=="04"  .or. cTipoVenda=="06"
+				aAdd(aITEMC6,{'C6_NUM'    , cOrcamento      , Nil})
+				aAdd(aITEMC6,{'C6_ITEM'   , cNumIte       , Nil})
+				aAdd(aITEMC6,{'C6_PRODUTO', aITem1[2]   , Nil})
+				aAdd(aITEMC6,{'C6_UM'     , SB1->B1_UM   , Nil})
+				aAdd(aITEMC6,{'C6_LOCAL'  , SB1->B1_LOCPAD   , Nil})
+				aAdd(aITEMC6,{'C6_QTDVEN' , nQtde   , Nil})
+				aAdd(aITEMC6,{'C6_PRUNIT ',nPrcVEn     , Nil})
+				aAdd(aITEMC6,{'C6_PRCVEN ',nPrcVEn     , Nil})
+				aAdd(aITEMC6,{'C6_XPRNEG' ,nPrcVEn    , Nil})
+				aAdd(aITEMC6,{'C6_TES'    , cTes         , Nil})
+				aAdd(aITEMC6,{'C6_NUMORC'    , cOrcamento+cNumIte, Nil})
+				if len(aItem1)>9
+					aAdd(aITEMC6,{'C6_DESCONT'    , nDscIte         , Nil})
+				endif
+				aAdd(aITENSC6, aITEMC6)
+				aITEMC6:={}
+			endif
+		elseif Substr(cBuffer,1,2)=="IT"
+			aItem1 := StrTokArr( cBuffer, "|" )
+			nItem :=substr(aItem1[1],3,3)
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1053-E","1053           ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1234-E","1234           ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1224-E","1224           ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1195-E","1195           ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1017-E","1017           ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=="1077ATST","1077ATST-ME    ",aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1070ATST','1070ATST-ME    ',aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1096AREA','1096AREA-ME    ',aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1097AREA-A','1097AREA-AME   ',aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1098AREA','1098AREA-ME    ',aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1099AREA','1099AREA-ME    ',aITem1[2])
+			aITem1[2] := IIF(alltrim(aITem1[2])=='1332ATST','1332ATST-ME    ',aITem1[2])
+
+			Dbselectarea("SB1")
+			Dbsetorder(1)
+			Dbseek(Fwxfilial("SB1")+aItem1[2],.T.)
+
+			lSuframa := !Empty(SA1->A1_SUFRAMA) .and. !Empty(SA1->A1_CODMUN)
+			lContrib :=SA1->A1_CONTRIB=="1"
+			lRegSimProd   := SB1->B1_REGESIM=="1"
+			lRegSimCLi    := SA1->A1_REGESIM=="1"
+			nValIvaRegSim := SA1->A1_PERCATM
+			cGrpCli       := SA1->A1_GRPTRIB
+			cTes :=U_BUSCATES(cTipoVenda,cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+			nQtde  := VAL(STRTRAN(aITem1[3],",","."))  + VAL(STRTRAN(aITem1[4],",","."))
+			nPRcven:= VAL(STRTRAN(aITem1[6],",","."))
+			nPrcTot:= VAL(STRTRAN(aITem1[7],",","."))
+			nDscIte:= VAL(STRTRAN(aITem1[9],",","."))
+			nValor:=nPrcTot
+			conout('Preco TRF003='+SB1->B1_COD+'-'+aITem1[6])
+			conout(nPRcven)
+			nPrcVen1  := FtDescItem(FtDescCab(nPrcVen,{nDesc1,nDesc2,nDesc3,0}),nPrcVen,nQtde,@nValor,0,0,0,1,,NIL)
+			conout(nPRcven1)
+			nBaseDup +=nValor
+			if (aITem1[2] == "1053           ")
+				lDoPrice := .T.
+				nQtdPrc       := ( nQtde/15 ) //MOD(nQtde,15)
+				nQtdPrc       := Ceiling( nQtdPrc )
+				cTesPrf       := U_BUSCATES("B1",cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+			else
+				lDoPrice := .F.
+			endif
+
+			cNumIte := RetAsc( nItem, TamSX3('CK_ITEM')[1],.F.)
+			aAdd(aITEM,{'CK_NUM'    , cOrcamento      , Nil})
+			aAdd(aITEM,{'CK_ITEM'   , cNumIte       , Nil})
+			aAdd(aITEM,{'CK_PRODUTO', aITem1[2]   , Nil})
+			aAdd(aITEM,{'CK_UM'     , SB1->B1_UM   , Nil})
+			aAdd(aITEM,{'CK_LOCAL'  , SB1->B1_LOCPAD   , Nil})
+			aAdd(aITEM,{'CK_QTDVEN' , nQtde   , Nil})
+			aAdd(aITEM,{'CK_PRUNIT ',nPrcVEn     , Nil})
+			aAdd(aITEM,{'CK_XPRNEG' ,nPrcVEn    , Nil})
+			aAdd(aITEM,{'CK_TES'    , cTes         , Nil})
+			aAdd(aITEM,{'CK_FILVEN'    , cFil         , Nil})
+			aAdd(aITEM,{'CK_FILENT'    , cFil         , Nil})
+			if len(aItem1)>9
+				aAdd(aITEM,{'CK_DESCONT'    , nDscIte         , Nil})
+			endif
+
+			lBonifica:=.F.
+			if  alltrim(aITem1[2])=="1043"
+				if cVEND$("000001|000015|000063|000095|000111|000115")
+					if cFrete == "C" .and. Date()>=Stod("20170105") .and. Date()<=Stod("20170116")
+						lBonifica:=.T.
+					elseif cFrete == "F" .and. Date()>=Stod("20170105") .and. Date()<=Stod("20170112")
+						lBonifica:=.T.
+					endif
+				endif
+			endif
+			if lbonifica
+				aAdd(aITEMBN,{'CK_NUM'    , cOrcamento      , Nil})
+				aAdd(aITEMBN,{'CK_ITEM'   , "99"       , Nil})
+				aAdd(aITEMBN,{'CK_PRODUTO', '20005      '   , Nil})
+				aAdd(aITEMBN,{'CK_UM'     , "PC"   , Nil})
+				aAdd(aITEMBN,{'CK_LOCAL'  , "12"   , Nil})
+				aAdd(aITEMBN,{'CK_QTDVEN' , nQtde   , Nil})
+				aAdd(aITEMBN,{'CK_PRUNIT ',3.15     , Nil})
+				aAdd(aITEMBN,{'CK_PRCVEN ',3.15     , Nil})
+				aAdd(aITEMBN,{'CK_XPRNEG' ,3.15    , Nil})
+				aAdd(aITEMBN,{'CK_TES'    , "690"         , Nil})
+				aAdd(aITEMBN,{'CK_FILVEN'    , cFil         , Nil})
+				aAdd(aITEMBN,{'CK_FILENT'    , cFil         , Nil})
+			endif
+
+			if lDoPrice
+				aAdd(aITEMBN,{'CK_NUM'    , cOrcamento      , Nil})
+				aAdd(aITEMBN,{'CK_ITEM'   , "99"       , Nil})
+				aAdd(aITEMBN,{'CK_PRODUTO', '3031       '   , Nil})
+				aAdd(aITEMBN,{'CK_UM'     , "PC"   , Nil})
+				aAdd(aITEMBN,{'CK_LOCAL'  , "13"   , Nil})
+				aAdd(aITEMBN,{'CK_QTDVEN' , nQtdPrc    , Nil})
+				aAdd(aITEMBN,{'CK_PRUNIT ',1.15     , Nil})
+				aAdd(aITEMBN,{'CK_PRCVEN ',1.15     , Nil})
+				aAdd(aITEMBN,{'CK_XPRNEG' ,1.15    , Nil})
+				aAdd(aITEMBN,{'CK_TES'    , cTesPrf         , Nil})
+				aAdd(aITEMBN,{'CK_FILVEN'    , cFil         , Nil})
+				aAdd(aITEMBN,{'CK_FILENT'    , cFil         , Nil})
+
+				if cTipoVenda=="02" .or. cTipoVenda=="04"  .or. cTipoVenda=="06"
+					cTes :=U_BUSCATES("B3",cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+					aAdd(aITEMC6,{'C6_NUM'    , cOrcamento      , Nil})
+					aAdd(aITEMC6,{'C6_ITEM'   , "99"       , Nil})
+					aAdd(aITEMC6,{'C6_PRODUTO', '3031       '    , Nil})
+					aAdd(aITEMC6,{'C6_UM'     , 'PC', Nil})
+					aAdd(aITEMC6,{'C6_LOCAL'  , '13'   , Nil})
+					aAdd(aITEMC6,{'C6_QTDVEN' , nQtdPrc    , Nil})
+					aAdd(aITEMC6,{'C6_PRUNIT ',1.15      , Nil})
+					aAdd(aITEMC6,{'C6_PRCVEN ',1.15      , Nil})
+					aAdd(aITEMC6,{'C6_XPRNEG' ,1.15    , Nil})
+					aAdd(aITEMC6,{'C6_TES'    , cTes         , Nil})
+					aAdd(aITEMC6,{'C6_NUMORC'    , cOrcamento+"99", Nil})
+					aAdd(aITENSC6, aITEMC6)
+					aITEMC6:={}
+				endif
+			endif
+
+			if cTipoVenda=="02" .or. cTipoVenda=="04"  .or. cTipoVenda=="06"
+				cTes :=U_BUSCATES(cTipoVenda,cEst,SB1->B1_GRTRIB,SB1->B1_IPI>0,SB1->B1_ORIGEM,lSuframa,cFil,'',lContrib,lRegSimProd ,lRegSimCLi,nValIvaRegSim,cGrpCli)
+				aAdd(aITEMC6,{'C6_NUM'    , cOrcamento      , Nil})
+				aAdd(aITEMC6,{'C6_ITEM'   , cNumIte       , Nil})
+				aAdd(aITEMC6,{'C6_PRODUTO', aITem1[2]   , Nil})
+				aAdd(aITEMC6,{'C6_UM'     , SB1->B1_UM   , Nil})
+				aAdd(aITEMC6,{'C6_LOCAL'  , SB1->B1_LOCPAD   , Nil})
+				aAdd(aITEMC6,{'C6_QTDVEN' , nQtde   , Nil})
+				aAdd(aITEMC6,{'C6_PRUNIT ',nPrcVEn     , Nil})
+				aAdd(aITEMC6,{'C6_XPRNEG' ,nPrcVEn    , Nil})
+				aAdd(aITEMC6,{'C6_TES'    , cTes         , Nil})
+				aAdd(aITEMC6,{'C6_NUMORC'    , cOrcamento+cNumIte, Nil})
+				if len(aItem1)>9
+					aAdd(aITEMC6,{'C6_DESCONT'    , nDscIte         , Nil})
+				endif
+				aAdd(aITENSC6, aITEMC6)
+				aITEMC6:={}
+			endif
+			aAdd(aITENS, aITEM)
+			aITEM:={}
+		elseif  Substr(cBuffer,1,2)=="FI" .and. Len(aItens)>0
+			if Len(aITEMBN)>0
+				aAdd(aCabec,{"CJ_XPROMO","050",NIL})
+				aAdd(aITENS, aITEMBN)
+			else
+				aAdd(aCabec,{"CJ_XPROMO",cPromo,NIL})
+				aAdd(aCabec,{"CJ_XPERCVF",cVendFut,NIL})
+			endif
+			LogInterno :=""
+			httpPost->txtFile:=""
+			cArq1 := cErro+"\"+cFile1
+			cArq2 := cDirmes+"\"+cOrcamento+"_"+cFile1
+			cFileErro :=substr(cFile1,1,len(cFile1)-10)
+
+			msExecAuto({|x,y,z|MATA415(x,y,z)},aCabec,aItens,nOpcAuto)
+			if lMsErroAuto
+				Mostraerro(cLog,cFileErro+".TXT")
+				while ( __lSx8 )
+					RollBackSx8()
+				end
+				lRetorno := .f.
+				lInvalido:= .T.
+				cCodErro  := "020"
+				cDetErro  := "Falha no processo de inclusao do Pedido, verifique o arquivo AUTOERRO.LOG para maiores detalhes
+
+				cErrorLog:=cLog+"\"+cFileerro+".TXT"
+				dbSelectArea("SCJ")
+				dbSetOrder(1)
+
+				if dbSeek(Fwxfilial()+cOrcamento)
+					cArq1 :=cArq2
+					cErrorLog  := "Arquivo Recebido:<br>"
+					cErrorLog  += cArq   +"<br>"
+					cErrorLog  += "GERADO ORÇAMENTO NUMERO :"+cOrcamento
+					httpPost->txtFile:=(cErrorLog)
+					lMsErroAuto :=.F.
+				else
+					cErrorLog:=cLog+"\"+cFileerro+".TXT"
+					httpPost->txtFile:=Memoread(cErrorLog)
+				endif
+			else
+				while ( __lSx8 )
+					ConfirmSX8()
+				end
+				cArq1 := cArq2
+				cErrorLog  := "Arquivo Recebido:<br>"
+				cErrorLog  += cArq   +"<br>"
+				cErrorLog  += "GERADO ORÇAMENTO NUMERO :"+cOrcamento
+
+				HttpPost->txtFile:=(cErrorLog)
+				dbSelectArea("SCJ")
+				dbSetOrder(1)
+				dbSeek(Fwxfilial()+cOrcamento)
+			endif
+
+			if !lMsErroAuto .and. len(aBonus)>0
+				cFil:=if(aCabec1[11]=="RJ","04","01")
+				cOrcamento := GETSXENUM("SCJ","CJ_NUM")
+				Dbselectarea("SCJ")
+				Dbsetorder(1)
+				if Dbseek(Fwxfilial("SCJ")+cOrcamento,.T.)
+					while !EOF() .and. cOrcamento==SCJ->CJ_NUM
+						cOrcamento:=SOMA1(cOrcamento)
+						SCJ->(DBSKIP())
+					end
+				endif
+
+				aCabec:={}
+				aAdd(aCabec,{"CJ_NUM"    ,cOrcamento,Nil})
+				aAdd(aCabec,{"CJ_CLIENTE",SA1->A1_COD,Nil})
+				aAdd(aCabec,{"CJ_LOJA"   ,SA1->A1_LOJA,Nil})
+				aAdd(aCabec,{"CJ_NOMCLI" ,SA1->A1_NOME,Nil})
+				aAdd(aCabec,{"CJ_CONDPAG",cCondPag,NIL})
+				aAdd(aCabec,{"CJ_VEND1",cVend,NIL})
+				aAdd(aCabec,{"CJ_COMIS1",POSICIONE("SA3",1,Fwxfilial("SA3")+cVEND,"A3_COMIS"),NIL})
+				aAdd(aCabec,{"CJ_VEND2",cInt,NIL})
+				aAdd(aCabec,{"CJ_COMIS2",POSICIONE("SA3",1,Fwxfilial("SA3")+cInt,"A3_COMIS"),NIL})
+
+				aAdd(aCabec,{"CJ_VEND3",cSup,NIL})
+				aAdd(aCabec,{"CJ_COMIS3",POSICIONE("SA3",1,Fwxfilial("SA3")+cSup,"A3_COMIS"),NIL})
+
+				nParametro :=if (nParametro=0, 0.01,nParametro)
+				aAdd(aCabec,{"CJ_TABELA",cLista,NIL})
+				aAdd(aCabec,{"CJ_DESC1",nDesc1,NIL})
+				aAdd(aCabec,{"CJ_DESC2",nDesc2,NIL})
+				aAdd(aCabec,{"CJ_DESC3",nDesc3,NIL})
+				aAdd(aCabec,{"CJ_DESC4",nDesc4,NIL})
+				aAdd(aCabec,{"CJ_XPARAME",nParametro,NIL})
+				aAdd(aCabec,{"CJ_XCAIXIN",nCaixinha,NIL})
+				aAdd(aCabec,{"CJ_XTXTARQ",cFile1,NIL})
+				aAdd(aCabec,{"CJ_XTPVEN",cTipoVenda,NIL})
+
+				LogInterno :=""
+				httpPost->txtFile:=""
+				cArq1 := cErro+"\"+cFile1
+				cArq2 := cDirmes+"\"+cOrcamento+"_"+cFile1
+				cFileErro :=substr(cFile1,1,len(cFile1)-10)
+
+				msExecAuto({|x,y,z|MATA415(x,y,z)},aCabec,aBonus,nOpcAuto)
+				if lMsErroAuto
+					Mostraerro(cLog,cFileErro+".TXT")
+
+					while ( __lSx8 )
+						RollBackSx8()
+					end
+					lRetorno := .f.
+					lInvalido:= .T.
+					cCodErro  := "020"
+					cDetErro  := "Falha no processo de inclusao do Pedido, verifique o arquivo AUTOERRO.LOG para maiores detalhes
+
+					cErrorLog:=cLog+"\"+cFileerro+".TXT"
+					dbSelectArea("SCJ")
+					dbSetOrder(1)
+
+					if dbSeek(Fwxfilial()+cOrcamento)
+						cArq1 :=cArq2
+						cErrorLog  := "Arquivo Recebido:<br>"
+						cErrorLog  += cArq   +"<br>"
+						cErrorLog  += "GERADO BONIFICAÇÃO NUMERO :"+cOrcamento
+						httpPost->txtFile+=(cErrorLog)
+						lMsErroAuto :=.F.
+					else
+						cErrorLog:=cLog+"\"+cFileerro+".TXT"
+						httpPost->txtFile+=Memoread(cErrorLog)
+					endif
+				else
+					while ( __lSx8 )
+						ConfirmSX8()
+					end
+					cArq1 := cArq2
+					cErrorLog  := "Arquivo Recebido:<br>"
+					cErrorLog  += cArq   +"<br>"
+					cErrorLog  += "GERADO BONIFICAÇÃO NUMERO :"+cOrcamento
+
+					HttpPost->txtFile+=(cErrorLog)
+					dbSelectArea("SCJ")
+					dbSetOrder(1)
+					dbSeek(Fwxfilial()+cOrcamento)
+				endif
+			endif
+
+			if (cTipoVenda =="02" .or. cTipoVenda =="04" .or. cTipoVenda =="06") .and. !lMsErroAuto
+				cFilBck :=cFilant
+				cFilant :=cFil
+				cPedido :=GETSX8NUM("SC5","C5_NUM")     //CriaVar("CJ_NUM",.T.)
+				Dbselectarea("SC5")
+				Dbsetorder(1)
+				if Dbseek(Fwxfilial("SC5")+cPedido,.T.)
+					while !EOF() .and. cPedido==SC5->C5_NUM
+						cPedido:=SOMA1(cPedido,6)
+						SC5->(DBSKIP())
+					end
+				endif
+
+				aCabeSc5[1][2]:=cPedido
+
+				for xn := 1 to len(aItensC6)
+					aItensC6[1][1][2]:=cPedido
+				next
+
+				msExecAuto({|x,y|MATA410(x,y)},aCabeSc5,aItensC6)
+
+				if 	lMsErroAuto
+					dbSelectArea("SC5")
+					dbSetOrder(1)
+					if dbSeek(Fwxfilial("SC5")+cPedido)
+						cArq1 :=cArq2
+						cErrorLog  += "<BR>"
+						cErrorLog  += "Arquivo Recebido:<br>"
+						cErrorLog  += cArq   +"<br>"
+						cErrorLog  += "PEDIDO NUMERO :"+cPedido
+						lMsErroAuto :=.F.
+						httpPost->txtFile:=(cErrorLog)
+					else
+						cErrorLog:=cLog+"\"+cFileerro+".TXT"
+						httpPost->txtFile:=Memoread(cErrorLog)
+					endif
+				else
+					cErrorLog  += "<BR>"
+					cErrorLog  += "VENDA FUTURA GERADO PEDIDO  NUMERO :"+cPedido
+					httpPost->txtFile:=(cErrorLog)
+
+				endif
+				if !lMsErroAuto
+					cContrato:=GRAVAVF(cPedido,cOrcamento,cTipoVenda)
+					cErrorLog  += "<BR>"
+					cErrorLog  += "CONTRATO GERADO:"+cContrato
+					httpPost->txtFile :=cErrorLog
+				endif
+
+				httpPost->txtFile:=Memoread(cErrorLog)
+				cFilAnt:=cFilBck
+			endif
+			httpPost->txtFile:=cErrorlog
+		EndIf
+
+		FT_FSkip()
+	end
+	FT_FUse()
+
+	cDe := cExterno
+	cPara := cInterno+";Administrador"
+	httpPost->txtFile:=(cErrorLog)
+	cAssunto := 'Orçamento Incluido'
+	cCorpo := httpPost->txtFile
+	cPrioridade := '1'
+	httpPost->txtFile:=(cErrorLog)
+	nStatus2 := frename(cArq,cArq1)
+
+return
+
+/*/{Protheus.doc} validaVersao
+    metodo para validacao da versão
+    @author Cláudio Alves
+    @version version
+/*/
+method validaVersao(cVend as Character, cArq as Character) Class TransferAdapter
+	local lRet		:=	.T.
+	local cVigente	:=	GETMV("HD_VERTRF")
+	local cLista	:=	UPPER(Substr(cArq, 1, 4))
+	if (cLista $ cVigente) .or. (cVend $ "000015|000017|000018")
+		lRet := .F.
+	endif
+return(lRet)
+
+/*/{Protheus.doc} validaArquivo
+    metodo para validacao do arquivo
+    @author Cláudio Alves
+    @version version
+/*/
+method validaArquivo(cArq as Character) Class TransferAdapter
+	local cAlias	:=	Getnextalias()
+	local lRet		:=	.F.
+	local cQuery	:=	''
+
+	cQuery := "SELECT " + CRLF
+	cQuery += "	CJ_NUM " + CRLF
+	cQuery += "FROM " + CRLF
+	cQuery += "	" + Retsqlname("SCJ") + CRLF
+	cQuery += "WHERE " + CRLF
+	cQuery += "	1 = 1 " + CRLF
+	cQuery += "	AND D_E_L_E_T_ = '' " + CRLF
+	cQuery += "	AND CJ_FILIAL = '" + Fwxfilial("SCJ") + "' " + CRLF
+	cQuery += "	AND CJ_XTXTARQ = '" + cArq + "' " + CRLF
+
+	if Select((cAlias)) > 0
+		DbSelectArea((cAlias))
+		DbCloseArea()
+	endif
+
+	dbUseArea(.T.,"TOPCONN",TCGenQry(,,cQuery),cAlias,.F.,.T.)
+
+	DBgotop()
+
+	if Select((cAlias)) > 0 .and.  !EMPTY((cAlias)->CJ_NUM)
+		cOrcamento := (cAlias)->CJ_NUM
+		lRet := .T.
+	endif
+return(lRet)

@@ -1,0 +1,19 @@
+<div class="card">
+  <form class="form-grid" [formGroup]="tipoForm">
+    <po-input class="span-3" p-label="Codigo" formControlName="codigo" [p-maxlength]="1"></po-input>
+    <po-input class="span-6" p-label="Tipo Func" formControlName="tipoFunc" [p-maxlength]="15"></po-input>
+
+    <div class="span-12 form-actions">
+      <po-button p-label="Limpar" p-kind="tertiary" (p-click)="clearTipoForm()"></po-button>
+      <po-button p-label="Salvar" p-kind="primary" (p-click)="saveTipo()"></po-button>
+    </div>
+  </form>
+
+  <po-table
+    p-striped="true"
+    [p-columns]="tipoColumns"
+    [p-items]="tiposConfig"
+    [p-actions]="tipoActions"
+    [p-height]="220"
+  ></po-table>
+</div>

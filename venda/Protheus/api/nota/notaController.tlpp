@@ -1,0 +1,60 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} NotaController
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+Class NotaController From BaseController
+    Data jResponse  as Json
+	Data nPage      as Numeric
+	Data nPageSize  as Numeric
+	Data cUserCode as Character
+	Data oService   as Object
+
+    Public Method New() Constructor
+
+    @Get("/api/v1/poui/Cadastros/nota") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/nota
+    Public Method Get()
+ 
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class NotaController
+    _Super:New()
+Return
+
+/*/{Protheus.doc} Get
+    methodo para retorno dos notas
+    @author Cláudio Alves
+    @version version
+/*/
+Method Get() Class NotaController
+    local jQuery := oRest:GetQueryRequest()
+    local jResult := Nil
+	local cPage := if(!Empty(jQuery['page']),      Val(jQuery['page']), nil)
+	local cPgSize := if(!Empty(jQuery['pageSize']),  Val(jQuery['pageSize']), nil)
+	local cUserCode := if(!Empty(jQuery['cUserCode']), jQuery['cUserCode'], nil)
+
+    Self:oService := NotaService():New()
+    jResult := Self:oService:getNotas(cPage, cPgSize, cUserCode)
+
+    if ( jResult['succes'] )
+        oRest:SetResponse( jResult['result'] )
+    else
+        oRest:SetFault( jResult['result']:Tojson() )
+        oRest:SetStatusCode( jResult['result']['code'] )
+    endif
+return
+

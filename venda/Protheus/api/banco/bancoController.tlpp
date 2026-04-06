@@ -1,0 +1,64 @@
+#include "totvs.ch"
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+Namespace Rrconsult.movimentomp.Controllers
+
+Using Namespace Rrconsult.movimentomp.Services
+
+
+/*/{Protheus.doc} BancoController
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Class BancoController From BaseController
+    Data jResponse  as Json
+	Data nPage      as Numeric
+	Data nPageSize  as Numeric
+	Data aFilters   as Array
+	Data cFil       as Character
+	Data cBanco     as Character
+	Data oService   as Object
+
+    Public Method New() Constructor
+
+    @Get("/api/v1/poui/Cadastros/Bancos") //https://cl.hidroall.com.br:5002/rest/api/v1/poui/Cadastros/Bancos
+    Public Method Get()
+ 
+EndClass
+
+/*/{Protheus.doc} new
+    controler para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() Class BancoController
+    _Super:New()
+Return
+
+/*/{Protheus.doc} Get
+    methodo para retorno dos bancos
+    @author Cláudio Alves
+    @version version
+/*/
+Method Get() Class BancoController
+    local jQuery    :=  oRest:GetQueryRequest()
+    local jResult   :=  Nil
+    local cPage     :=  if(!Empty(jQuery['page']),      Val(jQuery['page']), nil)
+    local cPgSize   :=  if(!Empty(jQuery['pageSize']),  Val(jQuery['pageSize']), nil)
+    local cFil      :=  if(!Empty(jQuery['cFil']),      jQuery['cFil'], nil)
+    local cBanco    :=  if(!Empty(jQuery['cBanco']),    jQuery['cBanco'], nil)
+
+
+    Self:oService := BancoService():New()
+    jResult := Self:oService:GetPage(cPage,  cPgSize, cFil, cBanco)
+
+    If ( jResult['succes'] )
+        oRest:SetResponse( jResult['result'] )
+    Else
+        oRest:SetFault( jResult['result']:Tojson() )
+        oRest:SetStatusCode( jResult['result']['code'] )
+    EndIf
+Return
+

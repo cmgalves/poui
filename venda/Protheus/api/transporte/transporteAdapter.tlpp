@@ -1,0 +1,73 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} TransporteAdapter
+    controler para retorno dos transportes
+    @author Cláudio Alves
+    @version version
+/*/
+Class TransporteAdapter From FWAdapterBaseV2
+	Private Data _cQuery As Character
+
+	Public Method New()
+	Public Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character )
+	Private Method _ConfigJsonResultSet()
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos transportes
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS TransporteAdapter
+	_Super:New( 'GET', .T. )
+
+	Self:_ConfigJsonResultSet()
+return
+
+/*/{Protheus.doc} BuildPage
+    controler para retorno dos transportes
+    @author Cláudio Alves
+    @version version
+/*/
+Method BuildPage( nCurrentPage As Numeric, nPageSize As Numeric,cId as Character ) Class TransporteAdapter
+	local cWhere := ' '
+	Default nCurrentPage := 1
+	Default nPageSize := 20
+	Default cId := ""
+
+	cWhere :=  " D_E_L_E_T_ = ' ' "
+
+	Self:SetPage( nCurrentPage )
+	Self:SetPageSize( nPageSize )
+	Self:SetQuery( Self:_cQuery )
+	Self:SetWhere( cWhere)
+	Self:SetOrder("A4_FILIAL, A4_COD")
+
+	If ( Self:Execute() )
+		Self:FillGetResponse()
+	EndIf
+Return
+
+/*/{Protheus.doc} _ConfigJsonResultSet
+    controler para retorno dos transportes
+    @author Cláudio Alves
+    @version version
+/*/
+Method _ConfigJsonResultSet() Class TransporteAdapter
+	Self:_cQuery := "SELECT  #QueryFields# FROM " + RetSqlName( 'SA4' ) + " SA4 "
+	Self:_cQuery += "WHERE #QueryWhere# "
+
+	Self:AddMapFields( "filial"	, "A4_FILIAL" , .T., .F., 	{ "A4_FILIAL", "C", TamSX3( "A4_FILIAL" )[1], 0 } )
+	Self:AddMapFields( "codigo"	, "A4_COD" , .T., .F., 		{ "A4_COD", "C", TamSX3( "A4_COD" )[1], 0 } )
+	Self:AddMapFields( "nome"	, "A4_NOME"  , .T., .T., 	{ "A4_NOME", "C", TamSX3( "A4_NOME" )[1], 0 } )
+	Self:AddMapFields( "reduz"	, "A4_NREDUZ"  , .T., .T., 	{ "A4_NREDUZ", "C", TamSX3( "A4_NREDUZ" )[1], 0 } )
+	Self:AddMapFields( "ender"	, "A4_END" , .T., .F., 		{ "A4_END", "C", TamSX3( "A4_END" )[1], 0 } )
+	Self:AddMapFields( "cnpj"	, "A4_CGC" , .T., .F., 		{ "A4_CGC", "C", TamSX3( "A4_CGC" )[1], 0 } )
+	Self:AddMapFields( "email"	, "A4_EMAIL" , .T., .F., 	{ "A4_EMAIL", "C", TamSX3( "A4_EMAIL" )[1], 0 } )
+
+Return

@@ -1,0 +1,38 @@
+--alter view [dbo].[PORTALFUNCIONARIOS] as
+SELECT
+    RA_FILIAL, RA_MAT, RA_NOME, RA_CC, RA_ADMISSA, RA_MUNICIP, RA_TELEFON, RA_SITFOLH, RA_CODFUNC, RA_PROCES
+FROM
+    SDBP12..SRA010 A
+WHERE
+    1 = 1
+    AND A.D_E_L_E_T_ = ''
+    AND RA_DEMISSA = ''
+    AND RA_PROCES = '00003'
+    AND RA_SITFOLH <> 'D'
+
+/*
+use SDBP12
+GO
+ LEFT JOIN
+    (
+        SELECT 
+            D2_FILIAL FILIAL, D2_PEDIDO PEDIDO, D2_DOC NOTA, 
+            D2_SERIE SERIE, D2_CLIENTE CLIENTE, D2_LOJA LOJA, 
+            D2_EMISSAO EMISSAO
+        FROM
+            SD2010 
+        WHERE
+            D_E_L_E_T_ = ''
+        GROUP BY
+            D2_FILIAL, D2_PEDIDO, D2_DOC, 
+            D2_SERIE, D2_CLIENTE, D2_LOJA, 
+            D2_EMISSAO
+    ) NF ON
+    C5_FILIAL = FILIAL
+    AND C5_NUM = PEDIDO
+    AND C5_CLIENTE = CLIENTE
+    AND C5_LOJACLI = LOJA
+*/
+
+
+GO

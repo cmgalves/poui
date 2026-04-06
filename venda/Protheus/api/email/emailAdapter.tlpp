@@ -1,0 +1,105 @@
+#include "totvs.ch"
+#Include 'tlpp-core.th'
+
+Namespace Rrconsult.movimentomp.Adapters
+
+
+/*/{Protheus.doc} EmailAdapter
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Class EmailAdapter From FWAdapterBaseV2
+
+	Public Method New()
+	Public Method prepMail(infMail As Json)
+EndClass
+
+
+/*/{Protheus.doc} new
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Method New() CLASS EmailAdapter
+	_Super:New( 'GET', .T. )
+return
+
+/*/{Protheus.doc} prepMail
+    controler para retorno dos emails
+    @author Cláudio Alves
+    @version version
+/*/
+Method prepMail(infMail As Json) Class EmailAdapter
+	local oMailServer	:=	TMailManager():New()
+	local oMessage 		:=	TMailMessage():New()
+	local nErro 		:=	0
+	local nPort			:= 587
+	local xServ			:=	GETMV("MV_RELSERV")
+	local xConta		:=	GETMV("MV_EMCONTA") //protheus@hidroall.com.br
+	local xSenha		:=	GETMV("MV_EMSENHA")
+	local aRet			:=  {}
+
+	oMailServer:SetUseTLS(.T.)
+	oMailServer:SetUseSSL(.T.)
+
+	oMailServer:Init("", xServ, xConta, xSenha, 0, nPort)
+	oMailServer:SetSmtpTimeOut( 120 )
+
+	if( (nErro := oMailServer:SmtpConnect()) != 0 )
+		conout( "Não conectou.", oMailServer:GetErrorString( nErro ) )
+		aRet := {.F., 'Servidor não conectado: ' + oMailServer:GetErrorString( nErro ), '', ''}
+		return aRet
+	else
+		conout('feita a conexao agora quarta')
+		if( (nErro := oMailServer:SMTPAuth(xConta, xSenha)) != 0 )
+			aRet := {.T., 'Não autenticado: ' + oMailServer:GetErrorString( nErro ), '', ''}
+			return aRet
+		else
+			aRet := {.T., 'Servidor conectado e autenticado: ' + oMailServer:GetErrorString( nErro ), '', ''}
+		endif
+	endif
+	oMessage:Clear()
+	oMessage:cFrom           :=	infMail['xcFrom']
+	oMessage:cTo             :=	infMail['xcTo']
+	oMessage:cCc             :=	infMail['xcCc']
+	oMessage:cBcc            :=	infMail['xcBcc']
+	oMessage:cSubject        :=	infMail['xcSubject']
+	oMessage:cBody           :=	infMail['xcBody']
+	oMessage:MsgBodyType( "text/html" )
+
+	nErro := oMessage:Send( oMailServer )
+	if( nErro != 0 )
+		conout( "Não enviou o e-mail.", oMailServer:GetErrorString( nErro ))
+		aRet := {.F., aRet[2], 'Não enviado: ' + oMailServer:GetErrorString( nErro ), ''}
+		return aRet
+	else
+		conout('enviou ok')
+		aRet := {.T., aRet[2], 'Enviado: ' + oMailServer:GetErrorString( nErro ), ''}
+	endif
+	nErro := oMailServer:SmtpDisconnect()
+	if( nErro != 0 )
+		conout( "Não desconectou.", oMailServer:GetErrorString( nErro ) )
+		aRet := {aRet[1], aRet[2], aRet[3], 'Não desconectou: ' + oMailServer:GetErrorString( nErro )}
+		return aRet
+	else
+		conout('conectou ok')
+		aRet := {aRet[1], aRet[2], aRet[3], 'Desconectou normal: ' + oMailServer:GetErrorString( nErro )}
+	endif
+return aRet
+
+
+//Exemplo TMailMessage com Imagem
+//Este exemplo de uso da classe TMailMessage, visa o uso e explicação de dois métodos da classe:
+//SetConfirmRead() e AddAttHTag().
+//SetConfirmRead() tem como objetivo, mandar uma solicitação de resposta de Leitura para a pessoa
+//que receber o e-mail, podendo ela optar por mandar ou não.
+//AddAttHTag() tem como objetivo incluir tags no cabeçalho(header) da mensagem. Obs: este cabeçalho
+//não é cabeçalho do corpo da mensagem.
+//Neste exemplo da função usaremos uma tag para colocarmos a imagem no corpo do texto, após
+//carregar a imagem, atribuimos um ID para ele, da seguinte forma: 'Content-ID: &lt;ID_siga.jpg&gt;'
+//A parte em negrito significa o ID que atribuimos para a imagem, o que está entre as aspas deve
+//ser seguido por padrão com o protocolo.
+//Note que quando criamos o html que compõe a mensagem usamos esse ID:
+//oMessage:cBody   := 'Teste&lt;br&gt;&lt;img src='cid:ID_siga.jpg'&gt;'
+//Assim a imagem será carregada normalmente.

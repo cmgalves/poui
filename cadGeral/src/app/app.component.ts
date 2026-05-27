@@ -18,11 +18,8 @@ export class AppComponent {
 
   readonly menus: Array<PoMenuItem> = [
     { label: 'Dashboard', link: '/dashboard', shortLabel: 'Dashboard', icon: 'po-icon-home' },
-    { label: 'Fornecedores', link: '/fornecedor', shortLabel: 'Fornec', icon: 'po-icon-users' },
-    { label: 'Incluir', link: '/fornecedorform', shortLabel: 'Incluir', icon: 'po-icon-user' },
     { label: 'Tab. Genéricas', link: '/zx5', shortLabel: 'ZX5', icon: 'po-icon-table' },
     { label: 'Exit', link: '/', shortLabel: 'Sair', icon: 'po-icon-exit', action: this.closeApp.bind(this) }
-
   ];
 
   private onClick() {

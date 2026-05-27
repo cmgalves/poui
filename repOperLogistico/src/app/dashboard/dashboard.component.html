@@ -1,0 +1,22 @@
+<po-page-default p-title="Dashboard">
+
+  <div class="navigation-cards po-row">
+    @for (card of navigationCards; track card.link) {
+    <div class="po-sm-12 po-md-4 nav-card-col">
+      <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+        <div class="nav-card-icon">
+          <span [class]="card.icon"></span>
+        </div>
+        <div class="nav-card-content">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+        </div>
+        <div class="nav-card-arrow">
+          <span class="po-icon po-icon-arrow-right"></span>
+        </div>
+      </a>
+    </div>
+    }
+  </div>
+
+</po-page-default>

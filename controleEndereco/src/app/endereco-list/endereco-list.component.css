@@ -1,0 +1,46 @@
+/* CSS file for endereco-list */
+.address-grid {
+  display: grid;
+  grid-template-rows: repeat(10, auto);
+  grid-auto-flow: column;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 12px; 
+}
+
+.address-btn {
+  min-width: 50px;
+}
+
+/* Modificação das cores e fontes da tabela (verde/vermelho com fonte 15% maior e negrito) */
+::ng-deep .po-text-color-07,
+::ng-deep .po-text-color-07 span,
+::ng-deep .po-text-color-07 a {
+  color: #e60000 !important; /* Vermelho forte */
+  font-size: 115% !important;
+  font-weight: bold !important;
+}
+
+::ng-deep .po-text-color-10,
+::ng-deep .po-text-color-10 span,
+::ng-deep .po-text-color-10 a {
+  color: #009900 !important; /* Verde forte */
+  font-size: 115% !important;
+  font-weight: bold !important;
+}
+
+/* Modificação do tamanho e espessura da fonte dos cabeçalhos da tabela */
+::ng-deep po-table th.po-table-header-column,
+::ng-deep po-table .po-table-header-column,
+::ng-deep po-table .po-table-header-ellipsis {
+  font-size: 115% !important;
+  font-weight: bold !important;
+}
+
+/* Modificação do tamanho e espessura da fonte no rodapé */
+.custom-footer span {
+  font-size: 115% !important;
+  font-weight: bold !important;
+}
+
+

@@ -1,0 +1,17 @@
+<div class="po-wrapper">
+  <po-toolbar p-title="Reposição - Operador Logístico"></po-toolbar>
+
+  <po-menu [p-menus]="menus">
+    <ng-template p-menu-header-template>
+      <div class="po-p-2 po-font-title sample-menu-header-text-color">
+        <p>Bem Vindo(a)</p>
+        <p>
+          <b>{{ cUsuario }}</b>
+        </p>
+      </div>
+    </ng-template>
+  </po-menu>
+
+  <router-outlet></router-outlet>
+</div>
+

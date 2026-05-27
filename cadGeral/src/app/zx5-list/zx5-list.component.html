@@ -6,8 +6,15 @@
             name="searchFilter"
             p-placeholder="Pesquisar..."
             p-clean
+            [(ngModel)]="searchTerm"
             (p-change-model)="onSearch($event)">
         </po-input>
+    </div>
+    <div class="po-row po-mb-2" *ngIf="tableFilter">
+        <po-info class="po-md-6" p-label="Tabela Selecionada:" [p-value]="tableFilter"></po-info>
+        <div class="po-md-6 po-mt-3">
+            <po-button p-kind="tertiary" p-label="Remover Filtro" class="po-ml-2" p-icon="po-icon-close" (p-click)="filterByTable(tableFilter)"></po-button>
+        </div>
     </div>
     <div class="form-panel" *ngIf="showFormPanel">
         <h3>{{ panelTitle }}</h3>
@@ -33,28 +40,13 @@
         </div>
     </div>
 
-    <po-table p-container="light" [p-columns]="colunasTable" [p-items]="filteredZx5List">
-        <ng-template p-table-column-template [p-property]="'rowActions'" let-row="row">
-            <po-button p-label="Editar" (p-click)="updateZx5(row)"></po-button>
-            <po-button p-label="Excluir" p-kind="danger" class="po-ml-1" (p-click)="deleteZx5(row)"></po-button>
-        </ng-template>
+    <po-table p-container="light" [p-sort]="true" (p-sort-by)="onSort($event)" [p-columns]="colunasTable" [p-items]="displayedZx5List" [p-actions]="tableActions">
     </po-table>
-</po-page-default>
 
-<po-modal #csvModal p-title="Importar Módulos (CSV)" [p-primary-action]="processCsvAction">
-    <div class="po-row">
-        <po-textarea class="po-md-12" name="csvText" [(ngModel)]="csvText"
-            p-label="Cole o conteúdo do CSV" 
-            p-placeholder="Exemplo: \n01;SIGAATF;Ativo Fixo\n02;SIGACOM;Compras"
-            [p-rows]="10">
-        </po-textarea>
+    <div class="po-row po-mt-2 po-mb-2" style="justify-content: flex-end; align-items: center; display: flex;">
+        <po-button p-icon="po-icon-arrow-left" (p-click)="prevPage()" [p-disabled]="currentPage === 1"></po-button>
+        <span class="po-ml-2 po-mr-2">Página {{ currentPage }} de {{ totalPages() }}</span>
+        <po-button p-icon="po-icon-arrow-right" (p-click)="nextPage()" [p-disabled]="currentPage >= totalPages()"></po-button>
     </div>
-    <div class="po-row po-mt-2">
-        <span class="po-font-text-small">
-            Regras de Importação:<br/>
-            - Formato: Coluna1;Coluna2;Coluna3<br/>
-            - Tabela destino será sempre 'MOD'<br/>
-            - A chave gerada será a extração automática das últimas 3 letras do código do Módulo.
-        </span>
-    </div>
-</po-modal>
+</po-page-default>
+

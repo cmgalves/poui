@@ -1,0 +1,187 @@
+/* Container de Grid Flexbox com estiramento vertical para as colunas */
+.cards-container {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+}
+
+/* Força cada coluna (po-md-4) a se comportar como coluna flex e esticar seus filhos */
+.cards-container > div {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Fazer com que o widget ocupe toda a altura disponível da coluna */
+.dashboard-card {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  height: 100% !important;
+}
+
+/* Correção de visibilidade, fundo, borda e sombras nos po-widgets com altura total */
+::ng-deep .po-widget {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+  
+  /* Garante altura uniforme internamente */
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  height: 100% !important;
+}
+
+/* Corpo interno do widget expandido para ocupar todo o espaço */
+::ng-deep .po-widget-body {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 !important;
+  padding: 0 !important;
+}
+
+/* Conteúdo interno do card centralizado verticalmente */
+.card-content {
+  padding: 24px 16px 20px 16px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 1 !important;
+}
+
+/* Cursor de ponteiro e efeito hover apenas para cards clicáveis */
+.clickable-card ::ng-deep .po-widget {
+  cursor: pointer;
+}
+
+.clickable-card ::ng-deep .po-widget:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Estilização dos contêineres de ícones */
+.card-icon-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  margin-bottom: 16px;
+  font-size: 24px;
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
+}
+
+/* Cores específicas para cada ícone */
+.products-icon {
+  background-color: #e6f7ff;
+  color: #0073e6;
+}
+
+.clickable-card:hover .products-icon {
+  background-color: #0073e6;
+  color: #ffffff;
+  transform: scale(1.1);
+}
+
+.total-icon {
+  background-color: #f6ffed;
+  color: #52c41a;
+}
+
+.status-icon {
+  background-color: #fff7e6;
+  color: #fa8c16;
+}
+
+.card-description {
+  font-size: 13px;
+  color: #718096;
+  line-height: 1.5;
+  margin: 12px 0 0 0;
+  text-align: center;
+}
+
+/* Exibição da métrica numérica (Total) */
+.metric-value {
+  font-size: 38px;
+  font-weight: 700;
+  color: #1a202c;
+  line-height: 1;
+  margin: 8px 0;
+}
+
+/* Grid para exibição lado a lado (Status) */
+.status-grid {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.status-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.status-label {
+  font-size: 11px;
+  color: #718096;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.status-number {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.status-item.active .status-number {
+  color: #2f855a; /* Verde */
+}
+
+.status-item.blocked .status-number {
+  color: #c53030; /* Vermelho */
+}
+
+.status-divider {
+  width: 1px;
+  height: 36px;
+  background-color: #e2e8f0;
+}
+
+/* Container de Loading Spinner */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.spinner {
+  font-size: 24px;
+  color: #0073e6;
+  animation: spin 1.5s linear infinite;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.loading-text {
+  font-size: 12px;
+  color: #a0aec0;
+  margin: 0;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

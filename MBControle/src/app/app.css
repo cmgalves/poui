@@ -1,0 +1,12 @@
+/* Styles for the Root App component */
+/* Removed redundant and aggressive table styling that was overriding and truncating child component tables */
+
+.table-container {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.po-table-container {
+  overflow-x: auto;
+  width: 100%;
+}

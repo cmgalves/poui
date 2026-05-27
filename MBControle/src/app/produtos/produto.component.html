@@ -1,0 +1,156 @@
+<po-page-default p-title="Catálogo de Produtos PCP">
+
+  <!-- Alert: Connection status with API -->
+  @if (!apiOnline()) {
+  <div class="api-status-warning po-row">
+    <div class="po-md-12 warning-card">
+      <span class="an an-warning-circle warning-icon"></span>
+      <div class="warning-text">
+        <strong>Modo de Simulação Ativo:</strong> A API em <code>http://192.168.0.127:82</code> não pôde ser acessada.
+        O sistema está operando localmente com dados de demonstração.
+      </div>
+      <po-button p-label="Tentar Novamente" p-icon="an an-arrows-counter-clockwise" p-small="true"
+        (p-click)="refreshProducts()"></po-button>
+    </div>
+  </div>
+  }
+
+  <!-- Dashboard Overview Cards -->
+  <div class="dashboard-stats po-row">
+    <!-- Stat 1: Total Products -->
+    <div class="po-sm-12 po-md-6 po-lg-3 stat-card-col">
+      <div class="stat-card glass-blue">
+        <div class="stat-icon-wrapper blue-icon">
+          <span class="an an-shopping-cart-simple"></span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Total de Produtos</span>
+          <span class="stat-value">{{ totalProducts() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat 2: Total PA -->
+    <div class="po-sm-12 po-md-6 po-lg-3 stat-card-col">
+      <div class="stat-card glass-purple">
+        <div class="stat-icon-wrapper purple-icon">
+          <span class="an an-barcode"></span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Produtos Acabados (PA)</span>
+          <span class="stat-value">{{ totalPA() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat 3: Total MP -->
+    <div class="po-sm-12 po-md-6 po-lg-3 stat-card-col">
+      <div class="stat-card glass-blue">
+        <div class="stat-icon-wrapper red-icon">
+          <span class="an an-archive"></span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Matérias Primas (MP)</span>
+          <span class="stat-value text-primary">{{ totalMP() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat 4: Total PI -->
+    <div class="po-sm-12 po-md-6 po-lg-3 stat-card-col">
+      <div class="stat-card glass-orange">
+        <div class="stat-icon-wrapper orange-icon">
+          <span class="an an-warning-circle"></span>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Prod. Intermediários (PI)</span>
+          <span class="stat-value text-warning">{{ totalPI() }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters & Controls Bar -->
+  <div class="controls-card po-row">
+    <!-- Col 1: Search -->
+    <div class="po-sm-12 po-md-3 po-lg-3 control-item">
+      <po-input p-label="Pesquisar Produto" p-placeholder="Código ou descrição..." p-icon="an an-magnifying-glass"
+        p-clean="true" [ngModel]="searchTerm()" (p-change-model)="onSearchChange($event)">
+      </po-input>
+    </div>
+
+    <!-- Col 2: Category/Type -->
+    <div class="po-sm-12 po-md-3 po-lg-3 control-item">
+      <po-select p-label="Por Tipo" [p-options]="categories()" [ngModel]="categoryFilter()"
+        (p-change)="onCategoryFilterChange($event)">
+      </po-select>
+    </div>
+
+    <!-- Col 3: Filial (Dynamic derived filter) -->
+    <div class="po-sm-12 po-md-3 po-lg-3 control-item">
+      <po-select p-label="Por Filial" [p-options]="filialOptions()" [ngModel]="filialFilter()"
+        (p-change)="onFilialFilterChange($event)">
+      </po-select>
+    </div>
+
+    <!-- Col 4: Status -->
+    <div class="po-sm-12 po-md-2 po-lg-2 control-item">
+      <po-select p-label="Bloqueados" [p-options]="statusOptions" [ngModel]="statusFilter()"
+        (p-change)="onStatusFilterChange($event)">
+      </po-select>
+    </div>
+
+    <!-- Col 5: Sync Button -->
+    <div class="po-sm-12 po-md-1 po-lg-1 control-item actions-btn-container">
+      <po-button p-icon="an an-arrows-counter-clockwise" p-tooltip="Sincronizar dados do Protheus"
+        (p-click)="refreshProducts()">
+      </po-button>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  @if (loading()) {
+  <div class="loading-container">
+    <po-loading></po-loading>
+    <p>Carregando catálogo de produtos...</p>
+  </div>
+  } @else {
+  <!-- Empty State -->
+  @if (filteredProducts().length === 0) {
+  <div class="empty-state">
+    <span class="an an-magnifying-glass empty-icon"></span>
+    <h3>Nenhum produto encontrado</h3>
+    <p>Tente ajustar os termos de pesquisa ou filtros selecionados.</p>
+    <po-button p-label="Limpar Filtros" p-kind="tertiary"
+      (p-click)="searchTerm.set(''); categoryFilter.set('TODOS'); filialFilter.set('TODAS'); statusFilter.set('TODOS')">
+    </po-button>
+  </div>
+  } @else {
+  <!-- Products Table Container -->
+  <div class="table-container animation-fade-in po-mb-2">
+    <po-table [p-columns]="columns" [p-items]="pagedProducts()" p-striped="true" p-sort="true" (p-sort-by)="onSortChange($event)">
+    </po-table>
+
+    <!-- Custom Pagination Controls (optimizes rendering performance) -->
+    <div class="custom-pagination-container po-row po-mt-2">
+      <div class="po-sm-12 po-md-6 pagination-left">
+        <span class="pagination-total">Total de itens: <strong>{{ filteredProducts().length }}</strong></span>
+      </div>
+
+      <div class="po-sm-12 po-md-6 pagination-right">
+        <po-button p-icon="an an-arrow-left" p-tooltip="Página Anterior" [p-disabled]="currentPage() === 1"
+          (p-click)="onPageChange(currentPage() - 1)">
+        </po-button>
+        <span class="pagination-page-info">
+          Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong>
+        </span>
+        <po-button p-icon="an an-arrow-right" p-tooltip="Próxima Página" [p-disabled]="currentPage() === totalPages()"
+          (p-click)="onPageChange(currentPage() + 1)">
+        </po-button>
+      </div>
+    </div>
+  </div>
+  }
+  }
+
+</po-page-default>

@@ -1,0 +1,51 @@
+<po-page-list 
+    p-title="Amarrações Produto x Fornecedor">
+
+    <po-loading-overlay [p-screen-lock]="true" *ngIf="isLoading"></po-loading-overlay>
+
+    <div class="po-row">
+        <po-input
+            class="po-md-6"
+            name="searchTerm"
+            [(ngModel)]="searchTerm"
+            p-clean
+            p-icon="po-icon-search"
+            p-label="Pesquisar"
+            p-placeholder="Pesquisar por produto, fornecedor ou descrição"
+            (p-change-model)="onSearch()">
+        </po-input>
+    </div>
+
+    <po-table
+        [p-columns]="colunas"
+        [p-items]="amarracoesPaginadas"
+        [p-loading]="isLoading"
+        p-container="light"
+        [p-striped]="true"
+        [p-sort]="true"
+        (p-sort-by)="onSort($event)">
+    </po-table>
+
+    <div class="po-row pagination-container" *ngIf="amarracoesFiltradas.length > 0">
+        <div class="po-md-6 pagination-info">
+            Exibindo <strong>{{ getStartRecord() }} - {{ getEndRecord() }}</strong> de <strong>{{ amarracoesFiltradas.length }}</strong> registros.
+        </div>
+        <div class="po-md-6 pagination-actions">
+            <po-button
+                p-label="Anterior"
+                p-icon="po-icon-arrow-left"
+                [p-disabled]="page === 1"
+                (p-click)="prevPage()">
+            </po-button>
+            <span class="page-indicator">Página <strong>{{ page }}</strong> de {{ totalPages() }}</span>
+            <po-button
+                p-label="Próximo"
+                p-icon="po-icon-arrow-right"
+                [p-disabled]="page >= totalPages()"
+                (p-click)="nextPage()">
+            </po-button>
+        </div>
+    </div>
+
+</po-page-list>
+

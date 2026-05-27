@@ -1,0 +1,68 @@
+<po-page-default p-title="Cadastro de Estruturas de Produtos">
+
+  @if (!apiOnline()) {
+  <div class="api-status-warning po-row">
+    <div class="po-md-12 warning-card">
+      <span class="an an-warning-circle warning-icon"></span>
+      <div class="warning-text">
+        <strong>Conexão indisponível:</strong> Não foi possível acessar a API de estruturas.
+        Os dados podem estar desatualizados.
+      </div>
+      <po-button p-label="Tentar Novamente" p-icon="an an-arrows-counter-clockwise" p-small="true"
+        (p-click)="refresh()"></po-button>
+    </div>
+  </div>
+  }
+
+  <div class="controls-card po-row">
+    <div class="po-sm-12 po-md-9 control-item">
+      <po-input p-label="Pesquisar estrutura" p-placeholder="Busque por código, descrição ou campos..."
+        p-icon="an an-magnifying-glass" p-clean="true" [ngModel]="searchTerm()" (p-change-model)="onSearchChange($event)">
+      </po-input>
+    </div>
+
+    <div class="po-sm-12 po-md-3 control-item actions-btn-container">
+      <po-button p-label="Atualizar" p-icon="an an-arrows-counter-clockwise" p-secondary="true"
+        (p-click)="refresh()"></po-button>
+    </div>
+  </div>
+
+  @if (loading()) {
+  <div class="loading-container">
+    <po-loading></po-loading>
+    <p>Carregando estruturas...</p>
+  </div>
+  } @else {
+  @if (items().length === 0) {
+  <div class="empty-state">
+    <span class="an an-database empty-icon"></span>
+    <h3>Nenhuma estrutura encontrada</h3>
+    <p>Verifique a conexão ou tente atualizar os dados.</p>
+  </div>
+  } @else {
+  <div class="table-container po-mt-2">
+    <po-table 
+      [p-columns]="columns()" 
+      [p-items]="pagedItems()" 
+      p-striped="true" 
+      p-sort="true"
+      (p-sort-by)="onSortChange($event)">
+    </po-table>
+
+    <div class="pagination-row po-row po-mt-2">
+      <div class="po-sm-12 po-md-6 pagination-summary">
+        Total de registros: <strong>{{ totalItems() }}</strong>
+      </div>
+      <div class="po-sm-12 po-md-6 pagination-actions">
+        <po-button p-icon="an an-arrow-left" p-tooltip="Página anterior" [p-disabled]="currentPage() === 1"
+          (p-click)="onPageChange(currentPage() - 1)"></po-button>
+        <span class="pagination-info">Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong></span>
+        <po-button p-icon="an an-arrow-right" p-tooltip="Próxima página" [p-disabled]="currentPage() === totalPages()"
+          (p-click)="onPageChange(currentPage() + 1)"></po-button>
+      </div>
+    </div>
+  </div>
+  }
+  }
+
+</po-page-default>

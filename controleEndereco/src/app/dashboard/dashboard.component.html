@@ -1,0 +1,9 @@
+<po-page-default p-title="Dashboard" p-subtitle="Visão geral do controle de endereços">
+    <div class="dashboard-grid">
+        <div class="dashboard-card" *ngFor="let card of cards" [style.border-top-color]="card.color">
+            <i class="po-icon {{ card.icon }}" [style.color]="card.color"></i>
+            <div class="dashboard-card-title">{{ card.title }}</div>
+            <div class="dashboard-card-value">{{ card.value }}</div>
+        </div>
+    </div>
+</po-page-default>

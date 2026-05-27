@@ -1,0 +1,48 @@
+<po-page-default p-title="Cadastro de Produtos">
+  <div class="po-row">
+    <po-input
+      class="po-md-6 po-mb-2"
+      name="search"
+      p-label="Pesquisar Produto"
+      p-icon="po-icon-search"
+      [ngModel]="searchTerm()"
+      (ngModelChange)="changeSearch($event)"
+      p-placeholder="Pesquise por código ou descrição">
+    </po-input>
+  </div>
+  
+  <po-table
+    [p-columns]="columns()"
+    [p-items]="paginatedItems()"
+    [p-sort]="true"
+    (p-sort-by)="onSort($event)">
+  </po-table>
+
+  <!-- Rodapé de Paginação -->
+  <div class="pagination-container">
+    <div class="total-label">
+      {{ displayRange() }}
+    </div>
+    
+    <div class="page-indicator">
+      Página {{ currentPage() }} de {{ totalPages() || 1 }}
+    </div>
+
+    <div class="pagination-buttons">
+      <po-button
+        p-label="Anterior"
+        p-icon="po-icon-arrow-left"
+        [p-disabled]="!hasPreviousPage()"
+        (p-click)="previousPage()">
+      </po-button>
+      
+      <po-button
+        p-label="Próximo"
+        p-icon="po-icon-arrow-right"
+        p-kind="primary"
+        [p-disabled]="!hasNextPage()"
+        (p-click)="nextPage()">
+      </po-button>
+    </div>
+  </div>
+</po-page-default>

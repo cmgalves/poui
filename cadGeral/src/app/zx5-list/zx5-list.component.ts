@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { PoNotificationService, PoPageAction, PoPageFilter, PoModalComponent, PoModalAction } from '@po-ui/ng-components';
+import { PoNotificationService, PoPageAction, PoPageFilter, PoTableAction } from '@po-ui/ng-components';
 import { Zx5ListService } from './zx5-list.service';
 import { Zx5 } from '../model/zx5Model';
 import { first } from 'rxjs/operators';
@@ -13,26 +13,25 @@ export class Zx5ListComponent implements OnInit {
 
     zx5List: Array<any> = [];
     filteredZx5List: Array<any> = [];
+    displayedZx5List: Array<any> = [];
     colunasTable: Array<any> = [];
+    searchTerm: string = '';
+    tableFilter: string = '';
     showFormPanel = false;
     panelTitle = '';
     formMode: 'create' | 'edit' | 'delete' | null = null;
     selectedTabela = '';
     selectedChave = '';
+    currentPage: number = 1;
+    itemsPerPage: number = 15;
 
-    @ViewChild('csvModal') csvModal!: PoModalComponent;
-    csvText = '';
-
-    processCsvAction: PoModalAction = {
-        action: () => {
-             this.processCsv();
-        },
-        label: 'Processar Importação'
-    };
+    tableActions: Array<PoTableAction> = [
+        { label: 'Editar', action: this.updateZx5.bind(this), icon: 'po-icon-edit' },
+        { label: 'Excluir', action: this.deleteZx5.bind(this), icon: 'po-icon-delete', type: 'danger' }
+    ];
 
     pageActions: Array<PoPageAction> = [
-        { label: 'Incluir Registro', action: this.addZx5.bind(this), icon: 'po-icon-plus' },
-        { label: 'Importar Módulos', action: this.openCsvModal.bind(this), icon: 'po-icon-upload' }
+        { label: 'Incluir Registro', action: this.addZx5.bind(this), icon: 'po-icon-plus' }
     ];
 
     filterSettings: PoPageFilter = {
@@ -95,79 +94,7 @@ export class Zx5ListComponent implements OnInit {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    openCsvModal() {
-        this.csvText = '';
-        this.csvModal.open();
-    }
 
-    async processCsv() {
-        if (!this.csvText || !this.csvText.trim()) {
-            this.poNotification.warning('Insira o texto do CSV para processar.');
-            return;
-        }
-
-        const lines = this.csvText.split('\n').map(l => l.trim()).filter(l => l);
-        let successCount = 0;
-        let errorCount = 0;
-
-        this.processCsvAction.loading = true;
-        
-        try {
-            for (const line of lines) {
-                const cols = line.split(';');
-                if (cols.length < 3) continue;
-
-                const col1 = cols[0].trim();
-                const col2 = cols[1].trim(); 
-                const col3 = cols[2].trim(); 
-
-                const zx5 = new Zx5();
-                zx5.filial = '';
-                zx5.tabela = 'MOD';
-                // Usando as 3 últimas letras para gerar uma chave única como 'ATF', 'COM', 'EST', etc.
-                zx5.chave = col2.slice(-3); 
-                zx5.descri = col3;
-                zx5.deChar = col2;                     
-                zx5.deNume = Number(col1) || 0;
-                
-                // Manda zero ou branco conforme restrições
-                zx5.teNume = 0;
-                zx5.truFal = '';
-                zx5.teChar = '';
-                zx5.deData = '';
-                zx5.teData = '';
-                zx5.memo = '';
-
-                try {
-                    await new Promise((resolve, reject) => {
-                        this.zx5ListService.postZx5(zx5).pipe(first()).subscribe({
-                            next: resolve,
-                            error: reject
-                        });
-                    });
-                    successCount++;
-                } catch (err: any) {
-                    errorCount++;
-                    const msg = this.getErrorMessage(err);
-                    console.error(`Falha ao importar linha: ${line} -> ${msg}`);
-                }
-            }
-        } finally {
-            this.processCsvAction.loading = false;
-        }
-
-        this.csvModal.close();
-        
-        if (successCount > 0) {
-            this.updateZx5List();
-        }
-        
-        if (errorCount > 0) {
-            this.poNotification.warning(`Processamento com erros. Sucessos: ${successCount}. Falhas: ${errorCount} (Verifique o console).`);
-        } else if (successCount > 0) {
-            this.poNotification.success(`Processamento concluído com sucesso. Sucessos: ${successCount}.`);
-        }
-    }
 
     cancelFormPanel() {
         this.showFormPanel = false;
@@ -359,36 +286,103 @@ export class Zx5ListComponent implements OnInit {
 
     ngOnInit(): void {
         this.updateZx5List();
-        this.colunasTable = this.zx5ListService.getColumns();
-        this.colunasTable.push({ 
-            property: 'rowActions', 
-            label: 'Ações', 
-            type: 'columnTemplate',
-            width: '200px'
-        });
+        
+        let cols = this.zx5ListService.getColumns();
+        const tabCol = cols.find(c => c.property === 'tabela');
+        if (tabCol) {
+            tabCol.type = 'link';
+            tabCol.action = (value: string, row: any) => this.filterByTable(value);
+        }
+        this.colunasTable = cols;
+    }
+
+    filterByTable(tabela: string) {
+        if (this.tableFilter === tabela) {
+            this.tableFilter = '';
+        } else {
+            this.tableFilter = tabela;
+        }
+        this.applyFilters();
     }
 
     updateZx5List(): void {
         this.zx5ListService.getZx5List().subscribe(
             response => {
                 this.zx5List = response;
-                this.filteredZx5List = [...this.zx5List];
+                this.applyFilters();
             },
             err => this.poNotification.error(this.getErrorMessage(err))
         );
     }
 
     onSearch(searchTerm: string) {
-        if (!searchTerm) {
-            this.filteredZx5List = [...this.zx5List];
-            return;
+        this.searchTerm = searchTerm;
+        this.applyFilters();
+    }
+
+    private applyFilters() {
+        let results = [...this.zx5List];
+
+        if (this.tableFilter) {
+            results = results.filter(item => item.tabela === this.tableFilter);
         }
 
-        const lowerTerm = searchTerm.toLowerCase();
-        this.filteredZx5List = this.zx5List.filter(item => {
-            return Object.values(item).some(val => 
-                val !== null && val !== undefined && String(val).toLowerCase().includes(lowerTerm)
-            );
+        if (this.searchTerm) {
+            const lowerTerm = this.searchTerm.toLowerCase();
+            results = results.filter(item => {
+                return Object.values(item).some(val => 
+                    val !== null && val !== undefined && String(val).toLowerCase().includes(lowerTerm)
+                );
+            });
+        }
+        
+        this.filteredZx5List = results;
+        this.currentPage = 1;
+        this.updatePageData();
+    }
+
+    updatePageData(): void {
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+        const endIndex = startIndex + this.itemsPerPage;
+        this.displayedZx5List = this.filteredZx5List.slice(startIndex, endIndex);
+    }
+
+    totalPages(): number {
+        if (this.filteredZx5List.length === 0) return 1;
+        return Math.ceil(this.filteredZx5List.length / this.itemsPerPage);
+    }
+
+    prevPage(): void {
+        if (this.currentPage > 1) {
+            this.currentPage--;
+            this.updatePageData();
+        }
+    }
+
+    nextPage(): void {
+        if (this.currentPage < this.totalPages()) {
+            this.currentPage++;
+            this.updatePageData();
+        }
+    }
+
+    onSort(event: any): void {
+        const property = event.column.property;
+        const isAscending = event.type === 'ascending';
+
+        this.filteredZx5List.sort((a: any, b: any) => {
+            let valA = a[property] ?? '';
+            let valB = b[property] ?? '';
+
+            if (typeof valA === 'string') valA = valA.toLowerCase();
+            if (typeof valB === 'string') valB = valB.toLowerCase();
+
+            if (valA < valB) return isAscending ? -1 : 1;
+            if (valA > valB) return isAscending ? 1 : -1;
+            return 0;
         });
+
+        this.currentPage = 1;
+        this.updatePageData();
     }
 }

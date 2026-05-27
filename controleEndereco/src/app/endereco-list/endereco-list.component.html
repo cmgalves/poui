@@ -1,0 +1,52 @@
+<po-page-default p-title="Controle de Endereços" [p-actions]="pageActions">
+  
+  <div class="po-row po-mb-2">
+    <po-input
+      class="po-md-4"
+      name="search"
+      p-icon="po-icon-search"
+      p-placeholder="Pesquisar..."
+      p-clean
+      [(ngModel)]="searchTerm"
+      (p-change-model)="applyFilter($event)">
+    </po-input>
+  </div>
+  
+  <po-table
+    [p-columns]="colunasTable"
+    [p-items]="displayedItems"
+    [p-loading]="isLoading"
+    [p-sort]="true"
+    (p-sort-by)="onSort($event)">
+  </po-table>
+
+  <div class="po-row po-mt-2 po-mb-2 custom-footer" style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <span class="po-font-text-bold">Registros encontrados: {{ filteredList.length }}</span>
+    </div>
+    
+    <div *ngIf="filteredList.length > 0">
+      <po-button p-icon="po-icon-arrow-left" [p-disabled]="currentPage === 1" (p-click)="prevPage()"></po-button>
+      <span class="po-ml-2 po-mr-2">Página {{ currentPage }} de {{ totalPages() }}</span>
+      <po-button p-icon="po-icon-arrow-right" [p-disabled]="currentPage === totalPages()" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+
+  <po-modal #addressModal p-title="Atribuir Endereço" p-size="xl">
+    <po-loading-overlay [hidden]="!isModalLoading" p-text="Carregando endereços disponíveis..."></po-loading-overlay>
+
+    <div *ngIf="!isModalLoading">
+      <p class="po-mb-2">Clique em um dos endereços para concluir a atribuição automática.</p>
+      
+      <div class="address-grid">
+        <po-button 
+          *ngFor="let addr of availableAddresses" 
+          [p-label]="addr.endereco"
+          (p-click)="selectAddress(addr)"
+          class="address-btn">
+        </po-button>
+      </div>
+    </div>
+  </po-modal>
+
+</po-page-default>

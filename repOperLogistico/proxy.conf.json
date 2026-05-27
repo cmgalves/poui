@@ -1,0 +1,10 @@
+{
+  "/api": {
+    "target": "http://172.30.7.11:8090/rest",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": ""
+    }
+  }
+}

@@ -1,0 +1,157 @@
+.controls-card {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.04);
+}
+
+.control-item {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 0.5rem;
+}
+
+.actions-btn-container {
+  justify-content: flex-end;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding: 2rem 1rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #555;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  color: #888;
+}
+
+.table-container {
+  background: white;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.04);
+}
+
+.pagination-row {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pagination-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pagination-info {
+  font-weight: 600;
+}
+
+.api-status-warning {
+  margin-top: 1rem;
+}
+
+.warning-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #fff4e5;
+  border-radius: 0.5rem;
+  border: 1px solid #ffd8a8;
+}
+
+.warning-icon {
+  font-size: 2rem;
+  color: #f6a300;
+}
+
+.warning-text {
+  flex: 1;
+}
+
+.columns-filter {
+  flex-direction: column;
+  align-items: flex-start !important;
+}
+
+.filter-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.column-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.checkbox-item input[type='checkbox'] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+
+/* Ajustes premium para esticar a tabela de estruturas e incluir scroll horizontal */
+:host ::ng-deep .po-table-container {
+  overflow-x: auto !important;
+  width: 100% !important;
+  border-radius: 8px;
+  display: block !important;
+}
+
+:host ::ng-deep .po-table {
+  width: auto !important; /* Faz a tabela ocupar apenas a largura necessária para o conteúdo expandido, gerando scroll */
+  min-width: 100% !important; /* Garante que se o conteúdo for pequeno, ela ocupe toda a largura visível */
+  table-layout: auto !important; /* Permite que o navegador calcule a largura das colunas com base no conteúdo real */
+  border-radius: 8px;
+}
+
+:host ::ng-deep .po-table-header {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+}
+
+/* Impede a quebra de linha e desativa completamente o truncamento por reticências nas células da tabela */
+:host ::ng-deep .po-table tbody td,
+:host ::ng-deep .po-table tbody td * {
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+  vertical-align: middle !important;
+}

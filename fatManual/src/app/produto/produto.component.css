@@ -1,0 +1,86 @@
+
+    .pagination-container {
+      background-color: var(--color-neutral-light-00, #ffffff);
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid var(--color-neutral-light-20, #e0e0e0);
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+    .total-label {
+      font-size: 14px;
+      color: var(--color-neutral-dark-30, #606060);
+      font-weight: 500;
+    }
+    .page-indicator {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-neutral-dark-80, #303030);
+    }
+    .pagination-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    @media (max-width: 768px) {
+      .pagination-container {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+      }
+      .pagination-buttons {
+        justify-content: center;
+      }
+    }
+/* Estilização nativa para o link de Faturamento Automático (Sim) */
+::ng-deep .po-table-row td a[href*="fatauto_sim"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 60px !important;
+    padding: 4px 12px !important;
+    border-radius: 20px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    background-color: #e6f7ff !important;
+    color: #0050b3 !important;
+    border: 1px solid #91d5ff !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+::ng-deep .po-table-row td a[href*="fatauto_sim"]:hover {
+    background-color: #bae7ff !important;
+    color: #003a8c !important;
+    transform: scale(1.05) !important;
+}
+
+/* Estilização nativa para o link de Faturamento Automático (Não) */
+::ng-deep .po-table-row td a[href*="fatauto_nao"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 60px !important;
+    padding: 4px 12px !important;
+    border-radius: 20px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    background-color: #fff1f0 !important;
+    color: #a8071a !important;
+    border: 1px solid #ffa39e !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+::ng-deep .po-table-row td a[href*="fatauto_nao"]:hover {
+    background-color: #ffccc7 !important;
+    color: #820014 !important;
+    transform: scale(1.05) !important;
+}
+
+  

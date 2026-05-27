@@ -1,0 +1,31 @@
+/* Estilos Globais de Tabela para PO UI */
+
+.table-container,
+.po-table-container {
+  overflow-x: auto !important;
+  width: 100% !important;
+  display: block;
+}
+
+.po-table-header {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+}
+
+/* Correção para o gerenciador de colunas (engrenagem) do PO UI */
+/* Fixa o painel no topo direito da viewport para evitar que fique cortado ou ocultado pelo scroll horizontal da tabela */
+.po-table-column-manager,
+::ng-deep .po-table-column-manager {
+  position: fixed !important;
+  right: 24px !important;
+  top: 120px !important;
+  width: 320px !important;
+  max-width: 90vw !important;
+  z-index: 99999 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+  background-color: #ffffff !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  padding: 16px !important;
+}

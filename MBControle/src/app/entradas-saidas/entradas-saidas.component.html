@@ -1,0 +1,171 @@
+<po-page-default p-title="Relatório de Entradas e Saídas (PCP)">
+  
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de produção está offline no momento. O sistema carregou movimentações simuladas para permitir testes completos.
+      </div>
+    </div>
+  }
+
+  <!-- Seção de Filtros Colapsável -->
+  <po-container class="filters-container">
+    <div class="filters-header" (click)="toggleFilters()">
+      <div class="filters-title">
+        <span class="an an-funnel header-icon"></span>
+        <span>Painel de Filtros de Estoque</span>
+      </div>
+      <span class="an toggle-icon" [class.an-caret-down]="!isFiltersExpanded()" [class.an-caret-up]="isFiltersExpanded()"></span>
+    </div>
+
+    @if (isFiltersExpanded()) {
+      <po-divider></po-divider>
+      <form [formGroup]="filterForm" class="po-row" (ngSubmit)="onApplyFilters()">
+        <div class="po-md-3 po-sm-6">
+          <po-datepicker 
+            formControlName="xcDtIni" 
+            p-label="Data Inicial" 
+            p-required="true">
+          </po-datepicker>
+        </div>
+        <div class="po-md-3 po-sm-6">
+          <po-datepicker 
+            formControlName="xcDtFim" 
+            p-label="Data Final" 
+            p-required="true">
+          </po-datepicker>
+        </div>
+        <div class="po-md-2 po-sm-6">
+          <po-select 
+            formControlName="xcFilial" 
+            p-label="Filial" 
+            [p-options]="filialOptions" 
+            p-required="true">
+          </po-select>
+        </div>
+        <div class="po-md-2 po-sm-6">
+          <po-input 
+            formControlName="xcArmde" 
+            p-label="Armazém De" 
+            p-required="true"
+            [p-maxlength]="2"
+            p-placeholder="Ex: 01">
+          </po-input>
+        </div>
+        <div class="po-md-2 po-sm-6">
+          <po-input 
+            formControlName="xcArmte" 
+            p-label="Armazém Até" 
+            p-required="true"
+            [p-maxlength]="2"
+            p-placeholder="Ex: 98">
+          </po-input>
+        </div>
+
+        <div class="po-md-12 filter-actions">
+          <po-button 
+            p-label="Pesquisar Movimentos" 
+            p-kind="primary" 
+            p-icon="an an-magnifying-glass"
+            [p-loading]="loading()"
+            (p-click)="onApplyFilters()">
+          </po-button>
+        </div>
+      </form>
+    }
+  </po-container>
+
+  <!-- Widgets Resumo (KPIs) -->
+  <div class="po-row kpi-row">
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-entradas">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-arrow-down-left kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Compras do Período</span>
+            <h2 class="kpi-value font-green">{{ totalCompras() | number:'1.5-5' }}</h2>
+            <span class="kpi-subtitle">Volume total adquirido de fornecedores</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-saidas">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-red-light font-red">
+            <span class="an an-arrow-up-right kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Produção Acumulada</span>
+            <h2 class="kpi-value font-red">{{ totalProducao() | number:'1.5-5' }}</h2>
+            <span class="kpi-subtitle">Volume manufaturado em OP</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-saldo">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container" 
+               [style.background-color]="totalSaldosAtuais() >= 0 ? '#e8f5e9' : '#ffebee'"
+               [style.color]="totalSaldosAtuais() >= 0 ? '#2e7d32' : '#c62828'">
+            <span class="an kpi-icon" [class.an-trend-up]="totalSaldosAtuais() >= 0" [class.an-trend-down]="totalSaldosAtuais() < 0"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Saldo de Estoque Atual</span>
+            <h2 class="kpi-value" [class.font-green]="totalSaldosAtuais() >= 0" [class.font-red]="totalSaldosAtuais() < 0">
+              {{ totalSaldosAtuais() | number:'1.5-5' }}
+            </h2>
+            <span class="kpi-subtitle">Valores consolidados em estoque</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Movimentações de Estoque</span>
+      </div>
+      <div class="table-actions">
+        <po-button 
+          p-label="Exportar Excel" 
+          p-icon="an an-file-spreadsheet" 
+          p-kind="secondary"
+          [p-disabled]="movimentosFiltrados().length === 0"
+          (p-click)="onExportExcel()">
+        </po-button>
+        <po-tag 
+          [p-value]="totalRegistros() + ' registros encontrados'">
+        </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+    
+    <po-table 
+      [p-columns]="columns" 
+      [p-items]="movimentosFiltrados()" 
+      [p-loading]="loading()"
+      [p-striped]="true"
+      [p-show-more-disabled]="true">
+    </po-table>
+
+    @if (!loading() && movimentos().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum movimento encontrado</h3>
+        <p class="text-muted">Ajuste os filtros de pesquisa acima para tentar novamente.</p>
+      </div>
+    }
+  </po-container>
+
+</po-page-default>

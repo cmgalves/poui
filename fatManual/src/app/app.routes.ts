@@ -1,0 +1,7 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: 'dashboard', loadComponent: () => import('./dashboard/dashboard.component').then(m => m.DashboardComponent) },
+  { path: 'produto', loadComponent: () => import('./produto/produto.component').then(m => m.ProdutoComponent) }
+];

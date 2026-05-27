@@ -1,0 +1,7 @@
+ng new MBControle --skip-install
+npm install
+npm install -D @angular/build
+ng add @po-ui/ng-components
+ng add @po-ui/ng-templates
+npm i -g opencode-ai
+ng serve

@@ -1,0 +1,56 @@
+<po-page-default p-title="Produtos">
+  
+  <div class="po-row po-mb-2">
+    <po-input
+      class="po-md-6"
+      name="search"
+      p-label="Pesquisa"
+      p-icon="po-icon-search"
+      p-placeholder="Pesquisar em qualquer coluna..."
+      [(ngModel)]="searchTerm"
+      (p-change-model)="onSearch()">
+    </po-input>
+
+    <po-select
+      class="po-md-3"
+      name="filterUdi"
+      p-label="Exigência UDI"
+      [p-options]="udiOptions"
+      [ngModel]="filterUdi"
+      (ngModelChange)="filterUdi = $event"
+      (p-change)="onSearch()">
+    </po-select>
+
+    <po-select
+      class="po-md-3"
+      name="filterSituacao"
+      p-label="Situação do Produto"
+      [p-options]="situacaoOptions"
+      [ngModel]="filterSituacao"
+      (ngModelChange)="filterSituacao = $event"
+      (p-change)="onSearch()">
+    </po-select>
+  </div>
+
+  <po-table 
+    [p-columns]="colunas" 
+    [p-actions]="acoesTabela"
+    [p-items]="produtosPaginados" 
+    [p-sort]="true" 
+    [p-loading]="isLoading">
+  </po-table>
+
+  <!-- Rodapé de Navegação -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+        Mostrando {{ produtosFiltrados.length > 0 ? ((currentPage - 1) * pageSize) + 1 : 0 }} 
+        até {{ (currentPage * pageSize) > produtosFiltrados.length ? produtosFiltrados.length : (currentPage * pageSize) }} 
+        de {{ produtosFiltrados.length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <po-button p-label="Anterior" [p-disabled]="currentPage === 1" (p-click)="prevPage()" p-icon="po-icon-arrow-left"></po-button>
+        <span style="font-weight: bold; font-size: 16px;">Página {{ currentPage }} de {{ totalPages }}</span>
+        <po-button p-label="Próxima" [p-disabled]="currentPage === totalPages" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+</po-page-default>

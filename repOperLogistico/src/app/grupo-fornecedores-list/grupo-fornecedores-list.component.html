@@ -1,0 +1,73 @@
+<po-page-default
+  p-title="Grupo de Fornecedores"
+  [p-actions]="pageActions"
+  [p-breadcrumb]="breadcrumb"
+>
+
+  <div class="po-row po-mb-2">
+    <po-input
+      class="po-md-12"
+      name="search"
+      p-label="Pesquisa"
+      p-icon="po-icon-search"
+      p-placeholder="Pesquisar por código ou descrição..."
+      [(ngModel)]="searchTerm"
+      (p-change-model)="onSearch()">
+    </po-input>
+  </div>
+
+  <po-table
+    [p-columns]="columns"
+    [p-items]="grupoFornecedoresPaginados"
+    [p-loading]="isLoading()"
+    [p-actions]="tableActions"
+    p-striped="true"
+    p-hide-columns-manager="true"
+  >
+  </po-table>
+
+  <!-- Rodapé de Navegação -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+        Mostrando {{ filteredItems().length > 0 ? ((currentPage - 1) * pageSize) + 1 : 0 }} 
+        até {{ (currentPage * pageSize) > filteredItems().length ? filteredItems().length : (currentPage * pageSize) }} 
+        de {{ filteredItems().length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <po-button p-label="Anterior" [p-disabled]="currentPage === 1" (p-click)="prevPage()" p-icon="po-icon-arrow-left"></po-button>
+        <span style="font-weight: bold; font-size: 16px;">Página {{ currentPage }} de {{ totalPages }}</span>
+        <po-button p-label="Próxima" [p-disabled]="currentPage === totalPages" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+
+</po-page-default>
+
+<po-modal
+  #grupoModal
+  [p-title]="modalTitle()"
+  [p-primary-action]="primaryAction"
+  [p-secondary-action]="secondaryAction"
+>
+  <form [formGroup]="grupoForm">
+    <div class="po-row">
+      <po-input
+        class="po-md-6"
+        name="code"
+        p-label="Código"
+        formControlName="code"
+        p-required
+      ></po-input>
+      <po-input
+        class="po-md-6"
+        name="name"
+        p-label="Descrição"
+        formControlName="name"
+        p-required
+      ></po-input>
+    </div>
+  </form>
+</po-modal>
+
+@if (isLoading()) {
+  <po-loading-overlay p-text="Carregando grupos de fornecedores..."></po-loading-overlay>
+}

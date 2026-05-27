@@ -1,0 +1,111 @@
+<po-page-default
+  p-title="Cadastro de Fornecedores"
+  [p-actions]="pageActions"
+  [p-breadcrumb]="breadcrumb"
+>
+
+  <!-- Painel de Alteração de Grupo -->
+  @if (selectedCode) {
+    <div class="po-row po-mb-3" style="border: 1px solid var(--color-neutral-light-30); padding: 15px; border-radius: 8px; background-color: var(--color-neutral-light-05);">
+      <div class="po-md-12 po-mb-2">
+        <h3 style="margin-top: 0; color: var(--color-primary); font-size: 16px; font-weight: 600;">Alterar Grupo de Fornecedor</h3>
+      </div>
+      
+      <po-input
+        class="po-md-3"
+        name="selectedCode"
+        p-label="Cód. Fornecedor"
+        p-disabled="true"
+        [(ngModel)]="selectedCode"
+      ></po-input>
+      
+      <po-input
+        class="po-md-2"
+        name="selectedStore"
+        p-label="Loja"
+        p-disabled="true"
+        [(ngModel)]="selectedStore"
+      ></po-input>
+      
+      <po-lookup
+        class="po-md-3"
+        name="selectedGroupCode"
+        p-label="Grupo (Código)"
+        [p-filter-service]="groupLookupService"
+        p-field-value="value"
+        p-field-label="value"
+        [p-columns]="groupLookupColumns"
+        [(ngModel)]="selectedGroupCode"
+        (p-change)="onGroupChange($event)"
+        [p-required]="true"
+      ></po-lookup>
+      
+      <po-input
+        class="po-md-4"
+        name="selectedGroupName"
+        p-label="Grupo (Descrição)"
+        p-disabled="true"
+        [(ngModel)]="selectedGroupName"
+      ></po-input>
+    </div>
+  }
+
+  <div class="po-row po-mb-2">
+    <po-input
+      [class]="selectedCode ? 'po-md-8' : 'po-md-12'"
+      name="search"
+      p-label="Pesquisa"
+      p-icon="po-icon-search"
+      p-placeholder="Pesquisar por nome, código, CNPJ, estado ou grupo..."
+      [(ngModel)]="searchTerm"
+      (p-change-model)="onSearch()">
+    </po-input>
+    
+    @if (selectedCode) {
+      <div class="po-md-4" style="margin-top: 24px; display: flex; gap: 10px;">
+        <po-button
+          style="flex: 1;"
+          p-label="Confirmar"
+          [p-kind]="'primary'"
+          [p-disabled]="!selectedCode || !selectedGroupCode"
+          (p-click)="alterarGrupo()"
+        ></po-button>
+        <po-button
+          style="flex: 1;"
+          p-label="Cancelar"
+          [p-kind]="'secondary'"
+          (p-click)="clearSelection()"
+        ></po-button>
+      </div>
+    }
+  </div>
+
+  <po-table
+    [p-columns]="columns"
+    [p-items]="fornecedoresPaginados"
+    [p-loading]="isLoading()"
+    [p-sort]="true"
+    p-striped="true"
+    p-hide-columns-manager="true"
+  >
+  </po-table>
+
+  <!-- Rodapé de Navegação -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+        Mostrando {{ filteredItems().length > 0 ? ((currentPage - 1) * pageSize) + 1 : 0 }} 
+        até {{ (currentPage * pageSize) > filteredItems().length ? filteredItems().length : (currentPage * pageSize) }} 
+        de {{ filteredItems().length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <po-button p-label="Anterior" [p-disabled]="currentPage === 1" (p-click)="prevPage()" p-icon="po-icon-arrow-left"></po-button>
+        <span style="font-weight: bold; font-size: 16px;">Página {{ currentPage }} de {{ totalPages }}</span>
+        <po-button p-label="Próxima" [p-disabled]="currentPage === totalPages" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+
+</po-page-default>
+
+@if (isLoading()) {
+  <po-loading-overlay p-text="Carregando lista de fornecedores..."></po-loading-overlay>
+}

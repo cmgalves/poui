@@ -1,0 +1,312 @@
+{
+    "success": true,
+    "count": 4787,
+    "data": [
+        {
+            "B1_COD": "0021601",
+            "B1_DESC": "SACO RSSS PLUS 240L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "2",
+            "B1_TIPO": "PA",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232990"
+        },
+        {
+            "B1_COD": "0022101",
+            "B1_DESC": "SACO DESCARBAG 15L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "ME",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232190"
+        },
+        {
+            "B1_COD": "0022201",
+            "B1_DESC": "SACO DESCARBAG 30L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "ME",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232190"
+        },
+        {
+            "B1_COD": "0022301",
+            "B1_DESC": "SACO DESCARBAG 50L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "ME",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232190"
+        },
+        {
+            "B1_COD": "0022401",
+            "B1_DESC": "SACO DESCARBAG 90L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "ME",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232190"
+        },
+        {
+            "B1_COD": "0030101",
+            "B1_DESC": "SACO TRANSLADO DE CORPO RN 300X600MM",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232990"
+        },
+        {
+            "B1_COD": "0030201",
+            "B1_DESC": "SACO TRANSLADO DE CORPO P 500X1000MM",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232990"
+        },
+        {
+            "B1_COD": "0160101",
+            "B1_DESC": "CAIXA COLETORA NR 3 PERFURANTE/CORTANTE",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "0016",
+            "B1_POSIPI": "48191000"
+        },
+        {
+            "B1_COD": "0160201",
+            "B1_DESC": "CAIXA COLETORA NR 7 PERFURANTE/CORTANTE",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "0016",
+            "B1_POSIPI": "48191000"
+        },
+        {
+            "B1_COD": "0160301",
+            "B1_DESC": "CAIXA COLETORA NR 13 PERFURANTE/CORTANTE",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "0016",
+            "B1_POSIPI": "48191000"
+        },
+        {
+            "B1_COD": "0160401",
+            "B1_DESC": "CAIXA COLETORA NR 20 PERFURANTE/CORTANTE",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "0016",
+            "B1_POSIPI": "48191000"
+        },
+        {
+            "B1_COD": "0160501",
+            "B1_DESC": "CAIXA COLETORA NR 1,5 PERFURANTE/CORTANTE",
+            "B1_XFATAUT": "1",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "0016",
+            "B1_POSIPI": "48191000"
+        },
+        {
+            "B1_COD": "0180101",
+            "B1_DESC": "WRAP LEVE SMS 30X30 CM (2600 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0180201",
+            "B1_DESC": "WRAP LEVE SMS 50X50 CM( 1400 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0180301",
+            "B1_DESC": "WRAP LEVE SMS 75X75 CM ( 500 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0180401",
+            "B1_DESC": "WRAP LEVE SMS 100X100 CM(250 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0180501",
+            "B1_DESC": "WRAP LEVE SMS 120X120 CM ( 150 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0180701",
+            "B1_DESC": "WRAP LEVE SMS 150X150CM ( 100 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181101",
+            "B1_DESC": "WRAP PESADO SMS 30X30 CM ( 2400 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181201",
+            "B1_DESC": "WRAP PESADO SMS 50X50 CM ( 1200 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181301",
+            "B1_DESC": "WRAP PESADO SMS 75X75 CM ( 400 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181401",
+            "B1_DESC": "WRAP PESADO SMS 100X100CM ( 250 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181501",
+            "B1_DESC": "WRAP PESADO SMS 120X120CM ( 150 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0181701",
+            "B1_DESC": "WRAP PESADO SMS 150X150CM ( 100 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182101",
+            "B1_DESC": "WRAP S PESADO SMS 30X30CM (2200 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182201",
+            "B1_DESC": "WRAP S PESADO SMS 50X50CM (1000 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182301",
+            "B1_DESC": "WRAP S PESADO SMS 75X75CM ( 300 UNID/CX ) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182401",
+            "B1_DESC": "WRAP S PESADO SMS 100X100CM (200 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182501",
+            "B1_DESC": "WRAP S PESADO SMS 120X120CM (125 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0182701",
+            "B1_DESC": "WRAP S PESADO SMS 150X150CM (100 UNID/CX) RG MS 10330669051",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "UN",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "63079010"
+        },
+        {
+            "B1_COD": "0220101",
+            "B1_DESC": "BABADOR BRANCO 2X1 CX 100 UNID DESCARPACK",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "CX",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "48030090"
+        },
+        {
+            "B1_COD": "0221101",
+            "B1_DESC": "BABADOR BRANCO 2X1 C/FITA CX 100 UNID DESCARPACK",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "CX",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "48030090"
+        },
+        {
+            "B1_COD": "0021501",
+            "B1_DESC": "SACO RSSS PLUS 100L PCT C/100UN DESCARPACK",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "PA",
+            "B1_UM": "PT",
+            "B1_GRUPO": "9999",
+            "B1_POSIPI": "39232990"
+        },
+        {
+            "B1_COD": "0160303",
+            "B1_DESC": "CX COLETOR E BANDEJA NR 13",
+            "B1_XFATAUT": "",
+            "B1_TIPO": "MP",
+            "B1_UM": "UN",
+            "B1_GRUPO": "MP16",
+            "B1_POSIPI": "48191000"
+        }
+    ]
+}

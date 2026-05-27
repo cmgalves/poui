@@ -1,0 +1,77 @@
+<po-page-default p-title="Painel de Controle">
+  <div class="po-row cards-container">
+    
+    <!-- Card 1: Atalho para Produtos -->
+    <div class="po-md-4">
+      <po-widget 
+        p-title="Produtos" 
+        p-primary-label="Acessar"
+        (p-primary-action)="navigateToProducts()"
+        (p-click)="navigateToProducts()"
+        class="dashboard-card clickable-card">
+        
+        <div class="card-content po-text-center">
+          <div class="card-icon-container products-icon">
+            <span class="an an-desktop-tower card-icon"></span>
+          </div>
+          <p class="card-description">
+            Gerencie o cadastro de produtos, regras de faturamento manual e parametrizações gerais do sistema.
+          </p>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Card 2: Total de Produtos -->
+    <div class="po-md-4">
+      <po-widget p-title="Total de Produtos" class="dashboard-card status-card">
+        <div class="card-content po-text-center">
+          <div class="card-icon-container total-icon">
+            <span class="an an-package card-icon"></span>
+          </div>
+          
+          @if (isLoading()) {
+            <div class="loading-container">
+              <span class="po-icon po-icon-loading spinner"></span>
+              <p class="loading-text">Carregando dados...</p>
+            </div>
+          } @else {
+            <div class="metric-value">{{ totalProdutos() }}</div>
+            <p class="card-description">Produtos cadastrados na base do Protheus</p>
+          }
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Card 3: Status dos Produtos -->
+    <div class="po-md-4">
+      <po-widget p-title="Status dos Produtos" class="dashboard-card status-card">
+        <div class="card-content po-text-center">
+          <div class="card-icon-container status-icon">
+            <span class="an an-shield card-icon"></span>
+          </div>
+
+          @if (isLoading()) {
+            <div class="loading-container">
+              <span class="po-icon po-icon-loading spinner"></span>
+              <p class="loading-text">Carregando status...</p>
+            </div>
+          } @else {
+            <div class="status-grid">
+              <div class="status-item active">
+                <span class="status-label">Liberados</span>
+                <span class="status-number">{{ ativos() }}</span>
+              </div>
+              <div class="status-divider"></div>
+              <div class="status-item blocked">
+                <span class="status-label">Bloqueados</span>
+                <span class="status-number">{{ bloqueados() }}</span>
+              </div>
+            </div>
+            <p class="card-description">Status de liberação para faturamento manual</p>
+          }
+        </div>
+      </po-widget>
+    </div>
+
+  </div>
+</po-page-default>

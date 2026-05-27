@@ -1,0 +1,70 @@
+:host ::ng-deep .po-page-header-title {
+    color: #1976d2;
+    font-weight: 600;
+}
+
+/* Container de rolagem horizontal */
+:host ::ng-deep .po-table-container {
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    overflow-x: auto !important;
+}
+
+/* Evita quebras de linha e truncamento nas células e cabeçalho da tabela, com aumento da fonte */
+:host ::ng-deep .po-table th,
+:host ::ng-deep .po-table td,
+:host ::ng-deep .po-table-cell-ellipsis,
+:host ::ng-deep .po-table-column-title {
+    white-space: nowrap !important;
+    text-overflow: clip !important;
+    overflow: visible !important;
+    font-size: 15px !important;
+}
+
+/* Força a tabela a crescer horizontalmente livremente para a direita */
+:host ::ng-deep .po-table {
+    width: max-content !important;
+    min-width: 100% !important;
+    table-layout: auto !important;
+}
+
+.po-row {
+    margin-bottom: 20px;
+}
+
+/* Layout de Paginação no Rodapé */
+.pagination-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0px !important;
+    margin-bottom: 0px !important;
+    padding: 12px 20px;
+    background-color: #fafafa;
+    border: 1px solid #e0e0e0;
+    border-top: none;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+}
+
+.pagination-info {
+    color: #4b5563;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.pagination-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 15px;
+}
+
+.page-indicator {
+    color: #374151;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    margin: 0 5px;
+}

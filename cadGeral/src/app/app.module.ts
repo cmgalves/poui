@@ -12,15 +12,13 @@ import { PoTemplatesModule } from '@po-ui/ng-templates';
 import { ProtheusLibCoreModule } from '@totvs/protheus-lib-core';
 
 
-//incluir o componente para lista de fornecedores
-import { FornecedorListComponent } from './fornecedor-list/fornecedor-list.component'; //formulario lista
-import { FornecedorFormComponent } from './fornecedor-form/fornecedor-form.component'; //formulario inclusao
+// componentes de telas gerais
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { Zx5ListComponent } from './zx5-list/zx5-list.component';
 
 @NgModule({
   declarations: [
-    AppComponent, FornecedorListComponent, FornecedorFormComponent, DashboardComponent, Zx5ListComponent
+    AppComponent, DashboardComponent, Zx5ListComponent
   ],
   imports: [
     BrowserModule,

@@ -82,15 +82,29 @@ export class Zx5ListService {
 
     // Lista todos os registros da ZX5
     getZx5List(): Observable<Array<Zx5>> {
-        return this.http.get(this.getZx5Url(), this.getRequestOptions()).pipe(
-            map((response: any) => this.extractItems(response).map(item => this.normalizeZx5(item)))
+        const options: any = this.getRequestOptions();
+        options.responseType = 'arraybuffer';
+
+        return this.http.get(this.getZx5Url(), options).pipe(
+            map((buffer: ArrayBuffer) => {
+                const decoder = new TextDecoder('windows-1252');
+                const text = decoder.decode(buffer);
+                const response = JSON.parse(text);
+                return this.extractItems(response).map(item => this.normalizeZx5(item));
+            })
         );
     }
 
     // Recupera um registro específico
     getZx5(tabela: string, chave: string): Observable<Zx5> {
-        return this.http.get(`${this.getZx5Url()}/${tabela}/${chave}`, this.getRequestOptions()).pipe(
-            map((response: any) => {
+        const options: any = this.getRequestOptions();
+        options.responseType = 'arraybuffer';
+
+        return this.http.get(`${this.getZx5Url()}/${tabela}/${chave}`, options).pipe(
+            map((buffer: ArrayBuffer) => {
+                const decoder = new TextDecoder('windows-1252');
+                const text = decoder.decode(buffer);
+                const response = JSON.parse(text);
                 const record = response?.data ?? response;
                 return this.normalizeZx5(record);
             })

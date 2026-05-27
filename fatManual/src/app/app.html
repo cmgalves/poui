@@ -1,0 +1,16 @@
+<div class="po-wrapper">
+  <po-toolbar p-title="Faturamento"></po-toolbar>
+
+  <po-menu [p-menus]="menus">
+    <ng-template p-menu-header-template>
+      @if (userName()) {
+        <div class="user-menu-header">
+          <span class="user-menu-label">Usuário</span>
+          <span class="user-menu-name">{{ userName() }}</span>
+        </div>
+      }
+    </ng-template>
+  </po-menu>
+
+  <router-outlet></router-outlet>
+</div>

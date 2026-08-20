@@ -1,0 +1,70 @@
+WITH DadosConsolidados AS (
+SELECT
+	C2_OP  COLLATE DATABASE_DEFAULT OP,
+	C2_PRODUTO COLLATE DATABASE_DEFAULT PRODUTO, C2_QUANT SOLIC, 0 FEITAS, 0 REFUGO, 0 APONTADO
+FROM
+	ERPPROD..SC2010
+WHERE 1 = 1
+	AND D_E_L_E_T_ = ''
+	AND C2_FILIAL = '01'
+
+UNION ALL
+
+SELECT
+	a.code COLLATE DATABASE_DEFAULT ZZA_OP,
+	c.Code COLLATE DATABASE_DEFAULT,
+	0 SOLIC,
+	SUM(b.WOShiftProd + b.WOShiftScrap) FEITAS,
+	SUM(b.WOShiftScrap) REFUGO, 0 APONTADO
+FROM
+	PCFactory..TBLWOhd a with (nolock) inner join --tabela das ops
+	PCFactory..TBLProductionEv b with (nolock) on --lanamentos
+	a.idwohd = b.idwohd inner join
+	PCFactory..TBLProduct c with (nolock) on  --tabela de produo
+	a.IDProduct = c.IDProduct
+WHERE 1 = 1
+	and b.WOShiftProd > 0
+	--and a.code = '20373601002'
+GROUP BY
+		a.code, c.Code
+UNION ALL
+
+SELECT
+	D3_OP COLLATE DATABASE_DEFAULT,
+	D3_COD COLLATE DATABASE_DEFAULT, 0 SOLIC, 0 FEITAS, 0 REFUGO, SUM(D3_QUANT) APONTADO
+FROM
+	ERPPROD..SD3010
+WHERE 1 = 1
+	AND D_E_L_E_T_ = ''
+	AND D3_CF = 'PR0'
+	AND D3_ESTORNO = ''
+	AND D3_FILIAL = '01'
+GROUP BY
+	D3_OP, D3_COD
+)
+SELECT
+	OP,
+	PRODUTO,
+	SUM(SOLIC) AS SOLIC,
+	SUM(FEITAS) AS FEITAS,
+	SUM(REFUGO) AS REFUGO,
+	SUM(APONTADO) AS APONTADO
+FROM
+	DadosConsolidados
+GROUP BY
+	OP, PRODUTO
+
+  /*
+SELECT
+  BC_OP, BC_QUANT, *
+FROM
+  SBC010
+WHERE 1 = 1
+  AND D_E_L_E_T_ = ''
+  AND BC_FILIAL = '01'
+--GROUP BY  BC_OP
+
+
+
+  SELECT * FROM PCFactory..TBLProduct
+*/

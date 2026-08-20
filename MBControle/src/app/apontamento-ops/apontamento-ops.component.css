@@ -1,0 +1,355 @@
+/* Estilização Premium para Relatório de Apontamentos de OPs */
+
+/* Alerta de Modo de Demonstração (API Offline) */
+.offline-alert {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #fffde7 0%, #fff9c4 100%);
+  border-left: 5px solid #fbc02d;
+  padding: 16px 20px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px rgba(251, 192, 45, 0.12);
+  color: #5d4037;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.offline-alert:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(251, 192, 45, 0.2);
+}
+
+.alert-icon {
+  font-size: 24px;
+  color: #fbc02d;
+}
+
+.alert-content strong {
+  color: #3e2723;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* Painel de Filtros */
+.filters-container {
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  background-color: #ffffff;
+  border: 1px solid #edf2f7;
+  margin-bottom: 24px;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  cursor: pointer;
+  background: linear-gradient(to right, #fafafa, #ffffff);
+  user-select: none;
+}
+
+.filters-header:hover {
+  background: #f7fafc;
+}
+
+.filters-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.header-icon {
+  font-size: 18px;
+  color: #1565c0;
+}
+
+.toggle-icon {
+  font-size: 16px;
+  color: #a0aec0;
+  transition: transform 0.2s ease;
+}
+
+.filter-actions-wrapper {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 62px;
+  padding-bottom: 4px;
+}
+
+/* Linha de KPIs */
+.kpi-row {
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  border-radius: 16px;
+  border: 1px solid #edf2f7;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #ffffff;
+}
+
+.kpi-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.07);
+}
+
+.kpi-inner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 4px;
+}
+
+/* Ícones dos KPIs */
+.kpi-icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.kpi-card:hover .kpi-icon-container {
+  transform: scale(1.1) rotate(5deg);
+}
+
+.kpi-icon {
+  font-size: 24px;
+}
+
+/* Cores de KPIs */
+.bg-blue-light {
+  background-color: #e3f2fd;
+}
+
+.font-blue {
+  color: #1565c0;
+}
+
+.bg-green-light {
+  background-color: #e8f5e9;
+}
+
+.font-green {
+  color: #2e7d32;
+}
+
+.bg-red-light {
+  background-color: #ffebee;
+}
+
+.font-red {
+  color: #c62828;
+}
+
+.kpi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-grow: 1;
+}
+
+.kpi-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #718096;
+}
+
+.kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.kpi-subtitle {
+  font-size: 12px;
+  color: #a0aec0;
+}
+
+/* Container da Tabela */
+.table-container {
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  background-color: #ffffff;
+  border: 1px solid #edf2f7;
+  padding: 8px 16px 24px 16px;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 4px;
+}
+
+.table-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+  background-color: #fcfcfc;
+  border: 2px dashed #edf2f7;
+  border-radius: 12px;
+  margin-top: 16px;
+}
+
+.empty-icon {
+  font-size: 48px;
+  color: #cbd5e0;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #4a5568;
+  margin: 0 0 8px 0;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 14px;
+  color: #a0aec0;
+}
+
+/* Ajustes profundos no PO UI */
+:host ::ng-deep .po-widget-body {
+  padding: 16px 20px !important;
+}
+
+:host ::ng-deep .po-container-body {
+  padding: 16px 24px !important;
+}
+
+:host ::ng-deep .po-table-striped tbody tr:nth-of-type(odd) {
+  background-color: #fafbfc;
+}
+
+.table-responsive-wrapper {
+  overflow-x: auto !important;
+  width: 100% !important;
+}
+
+:host ::ng-deep .po-table-container {
+  overflow-x: auto !important;
+  width: 100% !important;
+  border-radius: 8px;
+}
+
+:host ::ng-deep .po-table {
+  min-width: 1600px !important;
+  table-layout: auto !important;
+  border-radius: 8px;
+}
+
+:host ::ng-deep .po-table-header {
+  background-color: #f7fafc;
+  color: #4a5568;
+  font-weight: 600;
+}
+
+/* Alinhamentos de Célula e Tabela */
+:host ::ng-deep .po-table th:nth-child(4),
+:host ::ng-deep .po-table td:nth-child(4),
+:host ::ng-deep .po-table th:nth-child(8),
+:host ::ng-deep .po-table td:nth-child(8),
+:host ::ng-deep .po-table th:nth-child(9),
+:host ::ng-deep .po-table td:nth-child(9),
+:host ::ng-deep .po-table th:nth-child(10),
+:host ::ng-deep .po-table td:nth-child(10),
+:host ::ng-deep .po-table th:nth-child(12),
+:host ::ng-deep .po-table td:nth-child(12) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Impede quebras de linha e truncamento severo nas células (Conforme AGENTS.md) */
+:host ::ng-deep .po-table tbody td {
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+}
+
+@media (max-width: 768px) {
+  .table-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .table-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .filter-actions-wrapper {
+    justify-content: flex-start;
+    height: auto;
+    margin-top: 12px;
+  }
+}
+
+/* Estilos de Paginação */
+.pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px 4px 4px;
+  border-top: 1px dashed #e2e8f0;
+  margin-top: 12px;
+}
+
+.pagination-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #4a5568;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.pagination-info {
+  font-size: 14px;
+  font-weight: 600;
+  color: #4a5568;
+}

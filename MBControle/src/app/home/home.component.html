@@ -1,0 +1,105 @@
+<po-page-default p-title="Bem Vindo - Home">
+  <!-- Grupo Cadastros -->
+  <div class="card-group-section">
+    <h2 class="group-title">
+      <span class="an an-files font-blue"></span>
+      <span>Cadastros</span>
+    </h2>
+    <div class="navigation-cards">
+      @for (card of cadastrosCards; track card.link) {
+        <div class="nav-card-col">
+          <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+            <div class="nav-card-icon">
+              <span [class]="card.icon"></span>
+            </div>
+            <div class="nav-card-content">
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.description }}</p>
+            </div>
+            <div class="nav-card-arrow">
+              <span class="an an-arrow-right"></span>
+            </div>
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Grupo Estoque & Custos -->
+  <div class="card-group-section">
+    <h2 class="group-title">
+      <span class="an an-arrows-left-right font-purple"></span>
+      <span>Estoque & Custos</span>
+    </h2>
+    <div class="navigation-cards">
+      @for (card of estoqueCards; track card.link) {
+        <div class="nav-card-col">
+          <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+            <div class="nav-card-icon">
+              <span [class]="card.icon"></span>
+            </div>
+            <div class="nav-card-content">
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.description }}</p>
+            </div>
+            <div class="nav-card-arrow">
+              <span class="an an-arrow-right"></span>
+            </div>
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Grupo PCP Industrial -->
+  <div class="card-group-section">
+    <h2 class="group-title">
+      <span class="an an-factory font-orange"></span>
+      <span>PCP Industrial</span>
+    </h2>
+    <div class="navigation-cards">
+      @for (card of pcpCards; track card.link) {
+        <div class="nav-card-col">
+          <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+            <div class="nav-card-icon">
+              <span [class]="card.icon"></span>
+            </div>
+            <div class="nav-card-content">
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.description }}</p>
+            </div>
+            <div class="nav-card-arrow">
+              <span class="an an-arrow-right"></span>
+            </div>
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Grupo Ativo Fixo -->
+  <div class="card-group-section">
+    <h2 class="group-title">
+      <span class="an an-currency-circle-dollar font-green"></span>
+      <span>Ativo Fixo</span>
+    </h2>
+    <div class="navigation-cards">
+      @for (card of ativoFixoCards; track card.link) {
+        <div class="nav-card-col">
+          <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+            <div class="nav-card-icon">
+              <span [class]="card.icon"></span>
+            </div>
+            <div class="nav-card-content">
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.description }}</p>
+            </div>
+            <div class="nav-card-arrow">
+              <span class="an an-arrow-right"></span>
+            </div>
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+</po-page-default>

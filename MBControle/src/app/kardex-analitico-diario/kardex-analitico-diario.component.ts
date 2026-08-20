@@ -1,6 +1,20 @@
-import { Component, inject, signal, computed, ChangeDetectionStrategy, ChangeDetectorRef, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  effect,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+  FormsModule,
+} from '@angular/forms';
 import {
   PoButtonModule,
   PoContainerModule,
@@ -14,7 +28,12 @@ import {
   PoTagModule,
   PoWidgetModule,
 } from '@po-ui/ng-components';
-import { KardexAnaliticoFiltros, KardexAnaliticoDiarioService, KardexAnaliticoItem } from '../services/kardex-analitico-diario.service';
+import {
+  KardexAnaliticoFiltros,
+  KardexAnaliticoDiarioService,
+  KardexAnaliticoItem,
+} from '../services/kardex-analitico-diario.service';
+import { FechamentoService } from '../services/fechamento.service';
 
 @Component({
   selector: 'app-kardex-analitico-diario',
@@ -38,6 +57,7 @@ import { KardexAnaliticoFiltros, KardexAnaliticoDiarioService, KardexAnaliticoIt
 })
 export class KardexAnaliticoDiarioComponent {
   private readonly kardexService = inject(KardexAnaliticoDiarioService);
+  private readonly fechamentoService = inject(FechamentoService);
   private readonly poNotification = inject(PoNotificationService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -63,17 +83,83 @@ export class KardexAnaliticoDiarioComponent {
     { property: 'data', label: 'Dia', width: '130px', type: 'date', format: 'dd/MM/yyyy' },
     { property: 'armazem', label: 'Arm', width: '100px', type: 'string' },
     { property: 'documento', label: 'Doc', width: '150px', type: 'string' },
-    { property: 'custoInicial', label: 'Cst Tot Ini', width: '160px', type: 'number', format: '1.2-2' },
-    { property: 'custoEntradaReal', label: 'Cst Ent', width: '150px', type: 'number', format: '1.2-2' },
-    { property: 'custoSaidaReal', label: 'Cst Sai', width: '150px', type: 'number', format: '1.2-2' },
-    { property: 'saldoValor', label: 'Cst Tot Fim', width: '160px', type: 'number', format: '1.2-2' },
-    { property: 'custoMedioInicial', label: 'Cst Méd Inicial', width: '160px', type: 'number', format: '1.2-2' },
-    { property: 'custoMedioEntrada', label: 'Cst Méd Entrada', width: '170px', type: 'number', format: '1.2-2' },
-    { property: 'custoMedioSaida', label: 'Cst Méd Saída', width: '170px', type: 'number', format: '1.2-2' },
-    { property: 'custoMedioFinal', label: 'Custo Médio Final', width: '160px', type: 'number', format: '1.2-2' },
-    { property: 'qtdeInicial', label: 'Saldo Inicial', width: '130px', type: 'number', format: '1.2-2' },
-    { property: 'qtdeEntrada', label: 'Qtde de Entrada', width: '130px', type: 'number', format: '1.2-2' },
-    { property: 'qtdeSaida', label: 'Qtde de Saída', width: '130px', type: 'number', format: '1.2-2' },
+    {
+      property: 'custoInicial',
+      label: 'Cst Tot Ini',
+      width: '160px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoEntradaReal',
+      label: 'Cst Ent',
+      width: '150px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoSaidaReal',
+      label: 'Cst Sai',
+      width: '150px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'saldoValor',
+      label: 'Cst Tot Fim',
+      width: '160px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoMedioInicial',
+      label: 'Cst Méd Inicial',
+      width: '160px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoMedioEntrada',
+      label: 'Cst Méd Entrada',
+      width: '170px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoMedioSaida',
+      label: 'Cst Méd Saída',
+      width: '170px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoMedioFinal',
+      label: 'Custo Médio Final',
+      width: '160px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'qtdeInicial',
+      label: 'Saldo Inicial',
+      width: '130px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'qtdeEntrada',
+      label: 'Qtde de Entrada',
+      width: '130px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'qtdeSaida',
+      label: 'Qtde de Saída',
+      width: '130px',
+      type: 'number',
+      format: '1.2-2',
+    },
     { property: 'saldoQtd', label: 'Saldo Final', width: '130px', type: 'number', format: '1.2-2' },
   ];
 
@@ -160,23 +246,25 @@ export class KardexAnaliticoDiarioComponent {
 
   // Totais do Período
   readonly totalEntradasQtd = computed(() => {
-    return this.movimentosFiltrados()
-      .reduce((acc, current) => acc + current.qtdeEntrada, 0);
+    return this.movimentosFiltrados().reduce((acc, current) => acc + current.qtdeEntrada, 0);
   });
 
   readonly totalEntradasValor = computed(() => {
-    return this.movimentosFiltrados()
-      .reduce((acc, current) => acc + (current.custoEntradaReal || 0), 0);
+    return this.movimentosFiltrados().reduce(
+      (acc, current) => acc + (current.custoEntradaReal || 0),
+      0,
+    );
   });
 
   readonly totalSaidasQtd = computed(() => {
-    return this.movimentosFiltrados()
-      .reduce((acc, current) => acc + current.qtdeSaida, 0);
+    return this.movimentosFiltrados().reduce((acc, current) => acc + current.qtdeSaida, 0);
   });
 
   readonly totalSaidasValor = computed(() => {
-    return this.movimentosFiltrados()
-      .reduce((acc, current) => acc + (current.custoSaidaReal || 0), 0);
+    return this.movimentosFiltrados().reduce(
+      (acc, current) => acc + (current.custoSaidaReal || 0),
+      0,
+    );
   });
 
   // Saldo Final
@@ -191,14 +279,19 @@ export class KardexAnaliticoDiarioComponent {
   });
 
   constructor() {
-    // Inicialização do Formulário Reativo com valores padrão
+    // Inicialização do Formulário Reativo com campos vazios
     this.filterForm = this.fb.group({
-      xcDtIni: ['2026-04-30', Validators.required],
-      xcDtFim: ['2026-05-31', Validators.required],
+      xcDtIni: ['', Validators.required],
+      xcDtFim: ['', Validators.required],
       xcFilial: ['01', Validators.required],
       xcArmde: ['01', Validators.required],
       xcArmte: ['98', Validators.required],
       xcProduto: ['0001', Validators.required],
+    });
+
+    // Escuta mudanças na Filial para carregar a data de fechamento correspondente
+    this.filterForm.get('xcFilial')?.valueChanges.subscribe((filial) => {
+      this.atualizarDatasPorFilial(filial, false);
     });
 
     // Reações aos modificadores de estado
@@ -224,7 +317,26 @@ export class KardexAnaliticoDiarioComponent {
   }
 
   ngOnInit(): void {
-    this.onApplyFilters();
+    // Busca inicial após carregar datas dinâmicas do Protheus
+    this.atualizarDatasPorFilial('01', true);
+  }
+
+  /**
+   * Atualiza as datas inicial e final do formulário baseado na filial selecionada
+   */
+  atualizarDatasPorFilial(filial: string, dispararBusca: boolean): void {
+    this.fechamentoService.buscarDataFechamento(filial).subscribe((dataIni) => {
+      const dataFim = this.fechamentoService.calcularDataFimMesSeguinte(dataIni);
+      this.filterForm.patchValue({
+        xcDtIni: dataIni,
+        xcDtFim: dataFim,
+      });
+
+      if (dispararBusca) {
+        this.onApplyFilters();
+      }
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -310,7 +422,7 @@ export class KardexAnaliticoDiarioComponent {
       'Custo Médio Inicial',
       'Custo Médio de Entrada',
       'Custo Médio de Saída',
-      'Custo Médio Final'
+      'Custo Médio Final',
     ];
 
     const formatDecimal2 = (num: number): string => {
@@ -348,7 +460,7 @@ export class KardexAnaliticoDiarioComponent {
         formatDecimal4(m.custoMedioInicial),
         formatDecimal4(m.custoMedioEntrada),
         formatDecimal4(m.custoMedioSaida),
-        formatDecimal4(m.custoMedioFinal)
+        formatDecimal4(m.custoMedioFinal),
       ].join(';');
     });
 
@@ -359,7 +471,9 @@ export class KardexAnaliticoDiarioComponent {
     const link = document.createElement('a');
 
     const filterValues = this.filterForm.value;
-    const filenameSuffix = filterValues.xcProduto ? filterValues.xcProduto.replace(/\s+/g, '_') : '0001';
+    const filenameSuffix = filterValues.xcProduto
+      ? filterValues.xcProduto.replace(/\s+/g, '_')
+      : '0001';
 
     link.href = url;
     link.setAttribute('download', `kardex_analitico_produto_${filenameSuffix}.csv`);

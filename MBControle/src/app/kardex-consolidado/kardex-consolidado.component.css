@@ -290,7 +290,7 @@
     align-items: flex-start;
     gap: 12px;
   }
-  
+
   .table-actions {
     width: 100%;
     justify-content: space-between;
@@ -327,4 +327,3 @@
   font-weight: 600;
   color: #4a5568;
 }
-

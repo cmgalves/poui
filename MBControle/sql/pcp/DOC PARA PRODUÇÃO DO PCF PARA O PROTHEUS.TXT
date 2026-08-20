@@ -1,0 +1,210 @@
+DOC PARA PRODUÇÃO DO PCF PARA O PROTHEUS
+
+--PRODUÇÃO PCF POR DATA
+
+SELECT
+	'01' ZZA_FILIAL, 
+	(CONVERT(VARCHAR(8), b.DtProd,112))   AS dia,
+	a.code ZZA_OP,
+	SUM(b.WOShiftProd + b.WOShiftScrap) FEITAS,
+	SUM(b.WOShiftScrap) REFUGO,
+	a.status STS
+FROM
+	PCFactory..TBLWOhd a with (nolock) inner join --tabela das ops
+	PCFactory..TBLProductionEv b with (nolock) on --lanamentos
+	a.idwohd = b.idwohd inner join
+	PCFactory..TBLProduct d with (nolock) on  --tabela de produo
+	a.IDProduct = d.IDProduct
+WHERE 1 = 1
+	and b.WOShiftProd > 0
+	--and a.code = '20373601002'
+GROUP BY
+    a.code, a.status, b.DtProd
+
+	--select * from PCFactory..TBLProductionEv
+
+
+INICIO DA OP
+
+SELECT 
+	C2_OP, C2_PRODUTO, C2_QUANT, C2_QUJE 
+FROM 
+	SC2010 
+WHERE 1 = 1
+	AND D_E_L_E_T_ = ''
+	AND C2_DATRF = ''
+
+
+PRODUZIDO NA SD3
+
+
+procedure oficial
+
+USE [ERPPROD]
+GO
+
+/****** Object:  StoredProcedure [dbo].[sp_pcp_aponta_ordem_producao]    Script Date: 14/06/2026 08:36:53 ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+create or alter procedure [dbo].[sp_pcp_aponta_ordem_producao] as
+
+/*
+sp_pcp_aponta_ordem_producao
+A fonte de dados é a ZZA, nesta tabela tem dois tipos de dados tipo 1 peças boas
+neste tipo podem ter valores positivos e nagativos, a soma dos negativos são refugo
+que são registrados como tipo 2 peças de refugo, a soma de todos os tipos 2 é 
+igual a soma dos tipo 1 negativos.
+resumo:
+vamos produzir tudo do tipo 1 ignorando o negativo e vamos transferir para refugo tudo
+que for do tipo 2
+*/
+
+declare 
+	@OP varchar(11),
+	@PRODUTO varchar(15),
+	@ARMAZEM VARCHAR(2),
+	@REFUGO float,
+	@APONTAR float,
+	@ESTORNAR float,
+	@DIA varchar(8),
+	@SALDODIA FLOAT,
+	@QTDEREFUGO FLOAT
+
+SET @DIA = CONVERT(VARCHAR(8), GETDATE(), 112)
+
+declare opAponta cursor for
+SELECT 
+	OP, PRODUTO, ARMAZEM, APONTAR, ESTORNAR, REFUGO
+FROM 
+	(
+		SELECT
+			C2_OP  COLLATE DATABASE_DEFAULT OP,
+			C2_PRODUTO COLLATE DATABASE_DEFAULT PRODUTO,
+			C2_LOCAL ARMAZEM, REFUGO,
+			CASE
+				WHEN FEITAS > APONTADO
+				THEN FEITAS - APONTADO
+				ELSE 0
+			END APONTAR,
+			CASE
+				WHEN FEITAS < APONTADO
+				THEN APONTADO - FEITAS 
+				ELSE 0
+			END ESTORNAR
+		FROM
+			ERPPROD..SC2010 A INNER JOIN
+			  (
+					SELECT
+						a.code COLLATE DATABASE_DEFAULT OP,
+						c.Code COLLATE DATABASE_DEFAULT PRODUTO,
+						SUM(b.WOShiftProd + b.WOShiftScrap) FEITAS,
+						SUM(b.WOShiftScrap) REFUGO, APONTADO
+					FROM
+						PCFactory..TBLWOhd a with (nolock) inner join --tabela das ops
+						PCFactory..TBLProductionEv b with (nolock) on --lanamentos
+						a.idwohd = b.idwohd inner join
+						PCFactory..TBLProduct c with (nolock) on  --tabela de produo
+						a.IDProduct = c.IDProduct INNER JOIN
+					  (
+						SELECT
+							D3_OP COLLATE DATABASE_DEFAULT D3_OP,
+							D3_COD COLLATE DATABASE_DEFAULT D3_COD, SUM(D3_QUANT) APONTADO
+						FROM
+							ERPPROD..SD3010
+						WHERE 1 = 1
+							AND D_E_L_E_T_ = ''
+							AND D3_CF = 'PR0'
+							AND D3_ESTORNO = ''
+							AND D3_FILIAL = '01'
+						GROUP BY
+							D3_OP, D3_COD
+					   )d ON 1 = 1
+					   AND a.code = D3_OP
+					   AND c.Code = D3_COD
+					WHERE 1 = 1
+						and b.WOShiftProd > 0
+						--and a.code = '20373601002'
+					GROUP BY
+							a.code, c.Code, APONTADO
+			  ) B ON 1 = 1
+			  AND C2_OP = OP
+			  AND C2_PRODUTO = PRODUTO
+		WHERE 1 = 1
+			AND D_E_L_E_T_ = ''
+			AND C2_FILIAL = '01'
+			AND C2_EMISSAO >= CONVERT(VARCHAR(8), GETDATE() - 180, 112)
+	)OP
+WHERE 1 = 1
+	--AND REFUGO > 0 OR APONTAR > 0 OR ESTORNAR > 0
+	AND OP < '18857201002   '
+ORDER BY
+	OP
+/*
+sp_pcp_aponta_ordem_producao
+*/
+
+open opAponta 
+fetch next from opAponta 
+into @OP, @PRODUTO, @ARMAZEM, @APONTAR, @ESTORNAR, @REFUGO
+
+
+while @@FETCH_STATUS = 0 
+	begin 
+		IF @APONTAR > 0
+			BEGIN
+				SET @SALDODIA = ISNULL((SELECT SUM(D3_QUANT) FROM SD3010 WHERE D_E_L_E_T_ = '' AND D3_OP = @OP AND D3_CF = 'PR0' AND D3_EMISSAO = @DIA), 0)
+				IF @SALDODIA = 0
+					BEGIN
+						PRINT '01 PRODUZ EM DIA NOVO'
+					END
+			
+				IF @SALDODIA > 0
+					BEGIN
+						PRINT '02 ATUALIZA OP EM ' + @DIA
+					END
+			END
+		IF @ESTORNAR > 0
+			BEGIN
+				SET @SALDODIA = ISNULL((SELECT SUM(D3_QUANT) FROM SD3010 WHERE D_E_L_E_T_ = '' AND D3_OP = @OP AND D3_CF = 'PR0' AND D3_EMISSAO = @DIA), 0)
+				IF @SALDODIA >= @ESTORNAR
+					BEGIN
+						PRINT '03 COM SALDO OK PARA ESTORNAR'
+					END
+				IF @SALDODIA < @ESTORNAR
+					BEGIN
+						PRINT '04 SEM SALDO OK PARA ESTORNAR'
+					END
+			END
+
+		IF @REFUGO > 0
+			BEGIN
+				SET @QTDEREFUGO = ISNULL((SELECT SUM(BC_QUANT) FROM SBC010 WHERE D_E_L_E_T_ = '' AND BC_OP = @OP), 0)
+				IF @QTDEREFUGO > 0
+					BEGIN
+						PRINT '05 ATUALIZAÇÃO REFUGO EXISTENTE'
+					END
+				IF @QTDEREFUGO = 0
+					BEGIN
+						PRINT '06 INCLUSÃO DE REFUGO'
+					END
+			END
+
+
+		fetch next from opAponta 
+		into @OP, @PRODUTO, @ARMAZEM, @APONTAR, @ESTORNAR, @REFUGO
+
+end -- fechar o cursor 
+
+/*
+sp_pcp_aponta_ordem_producao
+*/
+
+close opAponta 
+deallocate opAponta
+GO
+
+

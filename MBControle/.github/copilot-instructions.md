@@ -1,55 +1,49 @@
+# Instruções do projeto MBControle
 
-You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
+## Contexto
 
-## TypeScript Best Practices
+Projeto Angular com PO-UI para gerenciamento de produtos.
 
-- Use strict type checking
-- Prefer type inference when the type is obvious
-- Avoid the `any` type; use `unknown` when type is uncertain
+## Regras gerais
 
-## Angular Best Practices
+- Responder em português do Brasil.
+- Não inventar endpoints, services, interfaces ou propriedades sem contexto explícito.
+- Priorizar código simples, legível e fácil de manter.
+- Evitar duplicação de lógica.
+- Preservar comportamento existente em refatorações.
 
-- Always use standalone components over NgModules
-- Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
-- Use signals for state management
-- Implement lazy loading for feature routes
-- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
-- Use `NgOptimizedImage` for all static images.
-  - `NgOptimizedImage` does not work for inline base64 images.
+## Angular / TypeScript
 
-## Accessibility Requirements
+- Preferir tipagem explícita.
+- Evitar `any`.
+- Componentes devem ficar enxutos.
+- Mover lógica de negócio e integração para services/helpers.
+- Métodos devem ter nomes claros e responsabilidade única.
+- Evitar lógica complexa no template.
 
-- It MUST pass all AXE checks.
-- It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
+## PO-UI
 
-### Components
+- Priorizar organização clara de colunas, filtros, actions e feedback visual.
+- Sugerir estruturas previsíveis para tabelas, formulários e filtros.
+- Não sobrescrever estilos globais do PO-UI sem necessidade clara.
 
-- Keep components small and focused on a single responsibility
-- Use `input()` and `output()` functions instead of decorators
-- Use `computed()` for derived state
-- Set `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator
-- Prefer inline templates for small components
-- Prefer Reactive forms instead of Template-driven ones
-- Do NOT use `ngClass`, use `class` bindings instead
-- Do NOT use `ngStyle`, use `style` bindings instead
-- When using external templates/styles, use paths relative to the component TS file.
+## HTTP / API
 
-## State Management
+- Sempre sugerir tratamento de loading, erro e estado vazio.
+- Retornos devem ser tipados.
+- Services devem ter métodos descritivos.
 
-- Use signals for local component state
-- Use `computed()` for derived state
-- Keep state transformations pure and predictable
-- Do NOT use `mutate` on signals, use `update` or `set` instead
+## SQL
 
-## Templates
+- Sempre listar colunas explicitamente.
+- Usar alias de tabela.
+- Evitar `SELECT *`.
+- Priorizar legibilidade e desempenho.
 
-- Keep templates simple and avoid complex logic
-- Use native control flow (`@if`, `@for`, `@switch`) instead of `*ngIf`, `*ngFor`, `*ngSwitch`
-- Use the async pipe to handle observables
-- Do not assume globals like (`new Date()`) are available.
+## Saída esperada
 
-## Services
+Quando sugerir código:
 
-- Design services around a single responsibility
-- Use the `providedIn: 'root'` option for singleton services
-- Use the `inject()` function instead of constructor injection
+1. mostrar a solução;
+2. resumir premissas;
+3. apontar o que depende do projeto real.

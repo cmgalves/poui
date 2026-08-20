@@ -1,0 +1,166 @@
+<po-page-default p-title="Comparativo de Custo de Matéria Prima com Fechamento (PCP)">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de produção de comparativos de custos está offline.
+        O sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+
+
+  <!-- Widgets Resumo (KPIs de Custo) -->
+  <div class="po-row kpi-row">
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-inventario">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-list-numbers kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Itens Analisados</span>
+            <h2 class="kpi-value font-blue">{{ totalRegistros() }}</h2>
+            <span class="kpi-subtitle">Total de matérias-primas no período</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-entradas">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-arrow-down-left kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Quantidade Total</span>
+            <h2 class="kpi-value font-green">{{ totalQuantidade() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Soma das quantidades das notas fiscais</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <div class="po-md-4 po-sm-12">
+      <po-widget class="kpi-card card-custo">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-red-light font-red">
+            <span class="an an-chart-line kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Variação Média</span>
+            <h2 class="kpi-value font-red">
+              {{ variacaoMedia() | number: '1.3-3' }}
+            </h2>
+            <span class="kpi-subtitle">Média simples da variação de custos</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-currency-dollar header-icon"></span>
+        <span>Comparativo de Matérias-Primas</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Sincronizar"
+          p-icon="an an-arrows-counter-clockwise"
+          [p-loading]="loading()"
+          (p-click)="onRecarregar()"
+        >
+        </po-button>
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="dadosFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalRegistros() + ' registros encontrados'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida e Filtros Dinâmicos -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-8 po-sm-12">
+        <po-input
+          p-label="Pesquisar produto ou nota"
+          p-placeholder="Busque por código, descrição ou nota fiscal..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+      <div class="po-md-4 po-sm-12">
+        <po-select
+          p-label="Comparativo de Custos"
+          p-placeholder="Todos"
+          [p-options]="custoFilterOptions"
+          [ngModel]="selectedCustoFilter()"
+          (p-change)="onCustoFilterChange($event)"
+        >
+        </po-select>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    @if (!loading() && dadosFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    @if (!loading() && dadosFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum registro de comparativo encontrado</h3>
+        <p class="text-muted">Ajuste o filtro de filial acima para tentar novamente.</p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

@@ -1,0 +1,244 @@
+<po-page-default p-title="Controle de OPs para Apontamento (PCP)">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de Consulta de Apontamentos do Protheus está
+        offline. O sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Painel de Filtros Colapsável -->
+  <po-container class="filters-container">
+    <div class="filters-header" (click)="toggleFilters()">
+      <div class="filters-title">
+        <span class="an an-funnel header-icon"></span>
+        <span>Painel de Filtros de Apontamentos</span>
+      </div>
+      <span
+        class="an toggle-icon"
+        [class.an-caret-down]="!isFiltersExpanded()"
+        [class.an-caret-up]="isFiltersExpanded()"
+      ></span>
+    </div>
+
+    @if (isFiltersExpanded()) {
+      <po-divider></po-divider>
+      <form [formGroup]="filterForm" class="po-row" (ngSubmit)="onApplyFilters()">
+        <div class="po-md-4 po-sm-12">
+          <po-datepicker
+            formControlName="xcDiaFecha"
+            p-label="Data de Fechamento"
+            p-placeholder="Selecione a data (Vazio = Último Fechamento)"
+            p-clean="true"
+          >
+          </po-datepicker>
+        </div>
+
+        <div class="po-md-5 po-sm-12">
+          <po-input
+            formControlName="xcProd"
+            p-label="Produto (parte do código)"
+            p-placeholder="Ex: MSA02440609999"
+            p-clean="true"
+          >
+          </po-input>
+        </div>
+
+        <div class="po-md-3 filter-actions-wrapper">
+          <po-button
+            p-label="Pesquisar Apontamentos"
+            p-kind="primary"
+            p-icon="an an-magnifying-glass"
+            [p-loading]="loading()"
+            (po-click)="onApplyFilters()"
+          >
+          </po-button>
+        </div>
+      </form>
+    }
+  </po-container>
+
+  <!-- Widgets Resumo (KPIs) -->
+  <div class="po-row kpi-row">
+    <!-- Total de OPs -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-registros">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-factory kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Total de OPs</span>
+            <h2 class="kpi-value font-blue">{{ totalRegistros() }}</h2>
+            <span class="kpi-subtitle">Ordens consultadas</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total de Produção Apontada -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-producao">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-check-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. Apontada</span>
+            <h2 class="kpi-value font-green">{{ totalApontado() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades apontadas no Protheus</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total a Apontar -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-apontar">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-purple-light font-purple">
+            <span class="an an-calendar-blank kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Diferença a Apontar</span>
+            <h2 class="kpi-value font-purple">{{ totalApontar() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades pendentes de integração</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total a Estornar -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-estornar">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-red-light font-red">
+            <span class="an an-warning-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. a Estornar</span>
+            <h2 class="kpi-value font-red">{{ totalEstornar() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades apontadas a mais</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Consulta de Apontamentos por Fechamento</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Apontar Selecionadas"
+          p-icon="an an-check-square"
+          p-kind="primary"
+          [p-disabled]="selectedItems().length === 0"
+          [p-loading]="processing()"
+          (p-click)="onProcessApontamento()"
+        >
+        </po-button>
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="itemsFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalRegistros() + ' ordens de produção'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida e Filtro por Situação -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida"
+          p-placeholder="Pesquise por OP, Dia, Produto ou Armazém..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+      <div class="po-md-6 po-sm-12">
+        <po-select
+          p-label="Filtrar por situação de integração"
+          p-placeholder="Selecione uma situação..."
+          [p-options]="statusOptions"
+          [ngModel]="selectedStatus()"
+          (p-change)="onStatusChange($event)"
+        >
+        </po-select>
+      </div>
+    </div>
+
+    <!-- Tabela principal PO UI -->
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        [p-selectable]="true"
+        (p-selected)="onRowSelect($event)"
+        (p-unselected)="onRowUnselect($event)"
+        (p-all-selected)="onAllSelect($event)"
+        (p-all-unselected)="onAllUnselect()"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    <!-- Paginação -->
+    @if (!loading() && itemsFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    <!-- Empty State se vazio -->
+    @if (!loading() && itemsFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum apontamento encontrado</h3>
+        <p class="text-muted">
+          Ajuste os filtros de pesquisa acima ou limpe o termo de busca rápida para tentar novamente.
+        </p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

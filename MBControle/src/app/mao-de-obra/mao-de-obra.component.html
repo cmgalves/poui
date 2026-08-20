@@ -1,0 +1,233 @@
+<po-page-default p-title="Cadastro de Mão de Obra">
+  <!-- Advertência de conexão com a API / Modo de Simulação -->
+  @if (!apiOnline()) {
+    <div class="api-status-warning po-row">
+      <div class="po-md-12 warning-card">
+        <span class="an an-warning-circle warning-icon"></span>
+        <div class="warning-text">
+          <strong>Modo de Simulação Ativo:</strong> A API em
+          <code>http://192.168.0.127:82</code> está temporariamente inacessível. As alterações estão
+          sendo processadas localmente e salvas em memória.
+        </div>
+        <po-button
+          p-label="Tentar Reconectar"
+          p-icon="an an-arrows-counter-clockwise"
+          p-small="true"
+          (p-click)="onRefresh()"
+        ></po-button>
+      </div>
+    </div>
+  }
+
+  <!-- Barra de Filtros e Ações Principais -->
+  <div class="controls-card po-row po-mb-2">
+    <!-- Pesquisa -->
+    <div class="po-sm-12 po-md-6 po-lg-5 control-item">
+      <po-input
+        p-label="Pesquisar Mão de Obra"
+        p-placeholder="Código ou centro de custo..."
+        p-icon="an an-magnifying-glass"
+        p-clean="true"
+        [ngModel]="searchTerm()"
+        (p-change-model)="onSearchChange($event)"
+      >
+      </po-input>
+    </div>
+
+    <!-- Botões de Ação à direita -->
+    <div class="po-sm-12 po-md-6 po-lg-7 control-item actions-btn-container">
+      <po-button
+        p-label="Incluir Mão de Obra"
+        p-icon="an an-plus"
+        p-kind="primary"
+        (p-click)="openCreateModal()"
+      >
+      </po-button>
+      <po-button
+        p-label="Atualizar"
+        p-icon="an an-check"
+        p-kind="secondary"
+        [p-disabled]="items().length === 0"
+        (p-click)="confirmarAtualizacao()"
+      >
+      </po-button>
+      <po-button
+        p-icon="an an-arrows-counter-clockwise"
+        p-tooltip="Recarregar dados"
+        (p-click)="onRefresh()"
+      >
+      </po-button>
+    </div>
+  </div>
+
+  <!-- Tabela de Mão de Obra -->
+  <div class="table-container animation-fade-in po-mb-2">
+    <po-table
+      [p-columns]="columns"
+      [p-items]="pagedItems()"
+      [p-actions]="actions"
+      [p-loading]="loading()"
+      p-striped="true"
+      p-sort="true"
+      p-hide-columns-manager="true"
+      (p-sort-by)="onSortChange($event)"
+    >
+    </po-table>
+
+    <!-- Paginação Personalizada -->
+    @if (filteredItems().length > 0) {
+      <div class="custom-pagination-container po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-left">
+          <span class="pagination-total"
+            >Total de registros: <strong>{{ filteredItems().length }}</strong></span
+          >
+        </div>
+
+        <div class="po-sm-12 po-md-6 pagination-right">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página Anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          >
+          </po-button>
+          <span class="pagination-page-info">
+            Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong>
+          </span>
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima Página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          >
+          </po-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Estado Vazio (Sem registros encontrados) -->
+  @if (!loading() && filteredItems().length === 0) {
+    <div class="empty-state">
+      <span class="an an-magnifying-glass empty-icon"></span>
+      <h3>Nenhum registro de mão de obra encontrado</h3>
+      <p>Tente ajustar o termo de pesquisa ou crie um novo registro.</p>
+      <po-button p-label="Limpar Filtro" p-kind="tertiary" (p-click)="searchTerm.set('')">
+      </po-button>
+    </div>
+  }
+
+  <!-- Gráficos Analíticos -->
+  @if (items().length > 0) {
+    <po-divider p-label="Análise de Custos por Centro de Custo"></po-divider>
+
+    <div class="po-row charts-row po-mb-2">
+      <!-- Gráfico 1: Custo Total -->
+      <div class="po-md-12 po-sm-12 po-mb-2">
+        <po-container class="chart-container-card">
+          <po-chart
+            p-title="Evolução do Custo Total (R$)"
+            [p-series]="chartSeriesCustoTotal()"
+            [p-categories]="chartCategories()"
+            [p-type]="chartTypeColumn"
+          >
+          </po-chart>
+        </po-container>
+      </div>
+
+      <!-- Gráfico 2: Custo por Hora - MOD30101 -->
+      <div class="po-md-12 po-sm-12 po-mb-2">
+        <po-container class="chart-container-card">
+          <po-chart
+            p-title="Evolução do Custo por Hora (R$/h) - MOD30101 MAO DE OBRA"
+            [p-series]="chartSeriesCustoHoraMOD30101()"
+            [p-categories]="chartCategories()"
+            [p-type]="chartTypeLine"
+          >
+          </po-chart>
+        </po-container>
+      </div>
+
+      <!-- Gráfico 3: Custo por Hora - MOD10204 -->
+      <div class="po-md-12 po-sm-12 po-mb-2">
+        <po-container class="chart-container-card">
+          <po-chart
+            p-title="Evolução do Custo por Hora (R$/h) - MOD10204 ENERGIA / DEPRECIACAO"
+            [p-series]="chartSeriesCustoHoraMOD10204()"
+            [p-categories]="chartCategories()"
+            [p-type]="chartTypeLine"
+          >
+          </po-chart>
+        </po-container>
+      </div>
+    </div>
+  }
+
+  <!-- Modal do Formulário de Cadastro / Edição -->
+  <po-modal
+    #mdoModal
+    [p-title]="isEditMode() ? 'Alterar Cadastro de Mão de Obra' : 'Incluir Cadastro de Mão de Obra'"
+    [p-primary-action]="modalPrimaryAction"
+    [p-secondary-action]="modalSecondaryAction"
+    p-size="md"
+    p-click-out="false"
+  >
+    <form [formGroup]="mdoForm">
+      <div class="po-row">
+        <!-- Código (Chave Primária) -->
+        <div class="po-md-4 po-sm-12 po-mb-1">
+          <po-input
+            formControlName="chave"
+            p-label="Código"
+            p-placeholder="Ex: 001"
+            p-required="true"
+            [p-maxlength]="3"
+            p-clean="true"
+          >
+          </po-input>
+        </div>
+
+        <!-- Vigência / Data base -->
+        <div class="po-md-8 po-sm-12 po-mb-1">
+          <po-datepicker
+            formControlName="data01"
+            p-label="Vigência"
+            p-required="true"
+            p-clean="true"
+          >
+          </po-datepicker>
+        </div>
+      </div>
+
+      <div class="po-row">
+        <!-- Descrição / Centro de Custo -->
+        <div class="po-md-12 po-sm-12 po-mb-1">
+          <po-select
+            formControlName="txt01"
+            p-label="Centro de Custo"
+            [p-options]="ccOptions"
+            p-required="true"
+          >
+          </po-select>
+        </div>
+      </div>
+
+      <po-divider p-label="Financeiro"></po-divider>
+
+      <div class="po-row">
+        <!-- Custo Total -->
+        <div class="po-md-12 po-sm-12 po-mb-1">
+          <po-decimal
+            formControlName="vlr01"
+            p-label="Custo Total (R$)"
+            p-required="true"
+            [p-min]="0"
+            p-clean="true"
+            [p-decimals-length]="2"
+          >
+          </po-decimal>
+        </div>
+      </div>
+    </form>
+  </po-modal>
+</po-page-default>

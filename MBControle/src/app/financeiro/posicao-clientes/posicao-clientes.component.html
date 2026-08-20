@@ -1,0 +1,242 @@
+<po-page-default p-title="Posição de Clientes - Financeiro e Faturamento (FinFat)">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de Posição de Clientes do Protheus está offline. O
+        sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Formulário de Filtro da API -->
+  <po-container class="filter-container po-mb-3">
+    <div class="filter-header">
+      <span class="an an-funnel header-icon"></span>
+      <span class="filter-title">Consulta de Clientes</span>
+    </div>
+    <po-divider></po-divider>
+    <div class="po-row filter-row">
+      <div class="po-md-6 po-sm-8">
+        <po-lookup
+          p-label="Selecione o Cliente (F3)"
+          p-placeholder="Clique na lupa para pesquisar o cliente..."
+          [p-filter-service]="financeiroService"
+          [p-columns]="lookupColumns"
+          p-field-label="nome"
+          p-field-value="codigo"
+          p-title="Pesquisa de Clientes (F3)"
+          [ngModel]="searchClienteId()"
+          (p-change)="onClienteSelected($event)"
+          p-clean="true"
+        >
+        </po-lookup>
+      </div>
+      <div class="po-md-2 po-sm-4 btn-search-col">
+        <po-button
+          p-label="Atualizar"
+          p-icon="an an-arrows-counter-clockwise"
+          p-kind="primary"
+          [p-loading]="loading()"
+          (p-click)="onRefresh()"
+        >
+        </po-button>
+      </div>
+    </div>
+  </po-container>
+
+  @if (activeCliente()) {
+    <!-- Widgets Resumo (KPIs Financeiros do Cliente Ativo) -->
+    <div class="po-row kpi-row">
+      <!-- Nome/Razão do Cliente no topo -->
+      <div class="po-sm-12 po-mb-2">
+        <div class="client-header-card">
+          <div class="client-avatar-container">
+            <span class="an an-buildings client-avatar-icon"></span>
+          </div>
+          <div class="client-details">
+            <div class="client-name-row">
+              <h3 class="client-name-title">{{ nomeCliente() }}</h3>
+              <po-tag
+                [p-value]="'Loja: ' + lojaCliente()"
+                [p-type]="PoTagType.Neutral"
+              ></po-tag>
+            </div>
+            <p class="client-cnpj-subtitle">Código do Cliente: <strong>{{ codigoCliente() || searchClienteId() }}</strong> | Loja: <strong>{{ lojaCliente() }}</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Faturado (Títulos) -->
+      <div class="po-md-3 po-sm-6 po-mb-2">
+        <po-widget class="kpi-card card-limite">
+          <div class="kpi-inner">
+            <div class="kpi-icon-container bg-blue-light font-blue">
+              <span class="an an-currency-circle-dollar kpi-icon"></span>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-title text-muted">Total Lançado (Orig)</span>
+              <h2 class="kpi-value font-blue">
+                {{ totalFaturado() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+              </h2>
+              <span class="kpi-subtitle">Total de faturamento financeiro</span>
+            </div>
+          </div>
+        </po-widget>
+      </div>
+
+      <!-- Saldo Duplicatas -->
+      <div class="po-md-3 po-sm-6 po-mb-2">
+        <po-widget class="kpi-card card-duplicatas">
+          <div class="kpi-inner">
+            <div class="kpi-icon-container bg-purple-light font-purple">
+              <span class="an an-file-text kpi-icon"></span>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-title text-muted">Saldo em Duplicatas</span>
+              <h2 class="kpi-value font-purple">
+                {{ saldoDuplicatas() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+              </h2>
+              <span class="kpi-subtitle">Saldo em aberto a receber</span>
+            </div>
+          </div>
+        </po-widget>
+      </div>
+
+      <!-- Títulos Vencidos -->
+      <div class="po-md-3 po-sm-6 po-mb-2">
+        <po-widget class="kpi-card card-vencidos">
+          <div class="kpi-inner">
+            <div class="kpi-icon-container" [class.bg-red-light]="titulosVencidos() > 0" [class.font-red]="titulosVencidos() > 0" [class.bg-green-light]="titulosVencidos() === 0" [class.font-green]="titulosVencidos() === 0">
+              <span class="an kpi-icon" [class.an-warning-circle]="titulosVencidos() > 0" [class.an-check-circle]="titulosVencidos() === 0"></span>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-title text-muted">Valores Vencidos</span>
+              <h2 class="kpi-value" [class.font-red]="titulosVencidos() > 0" [class.font-green]="titulosVencidos() === 0">
+                {{ titulosVencidos() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+              </h2>
+              <span class="kpi-subtitle" [class.text-danger]="titulosVencidos() > 0">
+                @if (titulosVencidos() > 0) {
+                  Atraso de {{ maiorAtraso() }} dia(s)
+                } @else {
+                  Sem pendências vencidas
+                }
+              </span>
+            </div>
+          </div>
+        </po-widget>
+      </div>
+
+      <!-- Títulos a Vencer -->
+      <div class="po-md-3 po-sm-6 po-mb-2">
+        <po-widget class="kpi-card card-a-vencer">
+          <div class="kpi-inner">
+            <div class="kpi-icon-container bg-green-light font-green">
+              <span class="an an-clock kpi-icon"></span>
+            </div>
+            <div class="kpi-info">
+              <span class="kpi-title text-muted">Valores a Vencer</span>
+              <h2 class="kpi-value font-green">
+                {{ titulosVencer() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+              </h2>
+              <span class="kpi-subtitle">Vencimentos futuros</span>
+            </div>
+          </div>
+        </po-widget>
+      </div>
+    </div>
+  }
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Posição Consolidada Financeiro & Faturamento</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Atualizar"
+          p-icon="an an-arrows-counter-clockwise"
+          [p-loading]="loading()"
+          (p-click)="onRefresh()"
+        >
+        </po-button>
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="clientesFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalItems() + ' cliente(s)'"></po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida na Tabela -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida na tabela"
+          p-placeholder="Pesquise localmente por código, razão social ou CNPJ..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    @if (!loading() && clientesFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    @if (!loading() && clientesFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum registro encontrado</h3>
+        <p class="text-muted">Não há clientes que correspondam aos termos filtrados.</p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

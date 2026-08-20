@@ -1,0 +1,292 @@
+<po-page-default p-title="Controle de OPs em Andamento (PCP)">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de OPs em Andamento do Protheus está
+        offline. O sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Painel de Filtros Colapsável -->
+  <po-container class="filters-container">
+    <div class="filters-header" (click)="toggleFilters()">
+      <div class="filters-title">
+        <span class="an an-funnel header-icon"></span>
+        <span>Painel de Filtros de OPs</span>
+      </div>
+      <span
+        class="an toggle-icon"
+        [class.an-caret-down]="!isFiltersExpanded()"
+        [class.an-caret-up]="isFiltersExpanded()"
+      ></span>
+    </div>
+
+    @if (isFiltersExpanded()) {
+      <po-divider></po-divider>
+      <form [formGroup]="filterForm" class="po-row" (ngSubmit)="onApplyFilters()">
+        <div class="po-md-6 po-sm-12">
+          <po-input
+            formControlName="xcOp"
+            p-label="Filtrar por Número da OP"
+            p-placeholder="Ex: 20617401001"
+            p-clean="true"
+          >
+          </po-input>
+        </div>
+
+        <div class="po-md-12 filter-actions">
+          <po-button
+            p-label="Pesquisar Ordens"
+            p-kind="primary"
+            p-icon="an an-magnifying-glass"
+            [p-loading]="loading()"
+            (p-click)="onApplyFilters()"
+          >
+          </po-button>
+        </div>
+      </form>
+    }
+  </po-container>
+
+  <!-- Widgets Resumo (KPIs de OPs em Andamento) -->
+  <div class="po-row kpi-row">
+    <!-- Total de OPs -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-ops">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-factory kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Total de OPs</span>
+            <h2 class="kpi-value font-blue">{{ totalRegistros() }}</h2>
+            <span class="kpi-subtitle">Ordens em andamento</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total Planejado -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-planejado">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-purple-light font-purple">
+            <span class="an an-calendar-blank kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. Planejada</span>
+            <h2 class="kpi-value font-purple">{{ totalPlanejado() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades programadas</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total Produzido -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-produzido">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-check-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. Produzida</span>
+            <h2 class="kpi-value font-green">{{ totalProduzido() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades prontas (boas)</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total Refugado -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-refugado">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-red-light font-red">
+            <span class="an an-warning-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. Refugada</span>
+            <h2 class="kpi-value font-red">{{ totalRefugado() | number: '1.0-0' }}</h2>
+            <span class="kpi-subtitle">Unidades com defeito</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Acompanhamento das Ordens de Produção</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="opsFiltradas().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalRegistros() + ' ordens de produção'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida por OP ou Produto e Filtro por Situação -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida de ordens"
+          p-placeholder="Pesquise por OP ou código de produto..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+      <div class="po-md-6 po-sm-12">
+        <po-select
+          p-label="Filtrar por situação"
+          p-placeholder="Selecione uma situação..."
+          [p-options]="statusOptions"
+          [ngModel]="selectedStatus()"
+          (p-change)="onStatusChange($event)"
+        >
+        </po-select>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    @if (!loading() && opsFiltradas().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    @if (!loading() && opsFiltradas().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhuma ordem de produção em andamento encontrada</h3>
+        <p class="text-muted">
+          Ajuste os termos de pesquisa ou limpe o filtro acima para tentar novamente.
+        </p>
+      </div>
+    }
+  </po-container>
+
+  <!-- Tabela de Extrato de OP (Exibida ao selecionar uma OP) -->
+  @if (selectedOp()) {
+    <po-container class="extrato-container">
+      <div class="extrato-header">
+        <div class="extrato-title">
+          <span class="an an-article header-icon"></span>
+          <span>Extrato de Apontamentos da OP: <strong>{{ selectedOp() }}</strong></span>
+        </div>
+        <div class="extrato-actions">
+          <po-button
+            p-label="Fechar Extrato"
+            p-icon="an an-x"
+            p-kind="danger"
+            (p-click)="onClearSelectedOp()"
+          >
+          </po-button>
+        </div>
+      </div>
+      <po-divider></po-divider>
+
+      @if (loadingExtrato()) {
+        <po-loading p-text="Carregando extrato da ordem de produção..."></po-loading>
+      } @else {
+        <!-- Pesquisa Rápida no Extrato -->
+        <div class="po-row po-mb-2">
+          <div class="po-md-6 po-sm-12">
+            <po-input
+              p-label="Pesquisa rápida no extrato"
+              p-placeholder="Pesquise por produto, descrição, documento, usuário ou TM..."
+              p-icon="an an-magnifying-glass"
+              p-clean="true"
+              [ngModel]="extratoSearchTerm()"
+              (p-change-model)="onExtratoSearchChange($event)"
+            >
+            </po-input>
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper table-extrato">
+          <po-table
+            [p-columns]="extratoColumns"
+            [p-items]="extratoFiltrado()"
+            [p-loading]="loadingExtrato()"
+            [p-striped]="true"
+            [p-show-more-disabled]="true"
+            p-sort="true"
+            [p-hide-columns-manager]="true"
+            (p-sort-by)="onExtratoSortChange($event)"
+          >
+          </po-table>
+        </div>
+
+        @if (extrato().length === 0 && !loadingExtrato()) {
+          <div class="empty-state">
+            <span class="an an-info-circle empty-icon"></span>
+            <h3>Nenhum apontamento encontrado para a OP {{ selectedOp() }}</h3>
+            <p class="text-muted">
+              Não existem registros de produção ou refugo integrados para esta Ordem de Produção no momento.
+            </p>
+          </div>
+        }
+
+        @if (extrato().length > 0 && extratoFiltrado().length === 0 && !loadingExtrato()) {
+          <div class="empty-state">
+            <span class="an an-magnifying-glass empty-icon"></span>
+            <h3>Nenhum registro encontrado para o filtro aplicado</h3>
+            <p class="text-muted">
+              Ajuste os termos de pesquisa ou limpe o filtro acima para tentar novamente.
+            </p>
+          </div>
+        }
+      }
+    </po-container>
+  }
+</po-page-default>

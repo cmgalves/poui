@@ -1,0 +1,230 @@
+<po-page-default p-title="Saldos de Matéria Prima (Armazém 97)">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de Saldos de Matéria Prima está
+        offline. O sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Painel de Filtros Colapsável -->
+  <po-container class="filters-container">
+    <div class="filters-header" (click)="toggleFilters()">
+      <div class="filters-title">
+        <span class="an an-funnel header-icon"></span>
+        <span>Painel de Filtros</span>
+      </div>
+      <span
+        class="an toggle-icon"
+        [class.an-caret-down]="!isFiltersExpanded()"
+        [class.an-caret-up]="isFiltersExpanded()"
+      ></span>
+    </div>
+
+    @if (isFiltersExpanded()) {
+      <po-divider></po-divider>
+      <form [formGroup]="filterForm" class="po-row" (ngSubmit)="onApplyFilters()">
+        <div class="po-md-8 po-sm-12">
+          <po-input
+            formControlName="xcProd"
+            p-label="Produto (Código ou Descrição)"
+            p-placeholder="Ex: PP HOMO ou MAS010"
+            p-clean="true"
+          >
+          </po-input>
+        </div>
+
+        <div class="po-md-4 filter-actions-wrapper">
+          <po-button
+            p-label="Consultar Saldos"
+            p-kind="primary"
+            p-icon="an an-magnifying-glass"
+            [p-loading]="loading()"
+            (po-click)="onApplyFilters()"
+          >
+          </po-button>
+        </div>
+      </form>
+    }
+  </po-container>
+
+  <!-- Widgets Resumo (KPIs) -->
+  <div class="po-row kpi-row">
+    <!-- Saldo Inicial Total -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-inicial">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-database kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Saldo Inicial Total</span>
+            <h2 class="kpi-value font-blue">{{ totalSaldoInicial() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Total no fechamento</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total Movimento -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-movimento">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-orange-light font-orange">
+            <span class="an an-arrows-left-right kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Qtd. Movimento Total</span>
+            <h2 class="kpi-value font-orange">{{ totalMovimento() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Movimentação no período</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Saldo Calculado Total -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-calculado">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-purple-light font-purple">
+            <span class="an an-calculator kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Saldo Calculado Total</span>
+            <h2 class="kpi-value font-purple">{{ totalSaldoCalculado() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Saldo inicial + movimento</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total Atual B2 -->
+    <div class="po-md-3 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-atual">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-check-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Saldo Atual B2 Total</span>
+            <h2 class="kpi-value font-green">{{ totalQtdeAtual() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Total físico atual (Protheus)</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Consulta de Saldos de Matéria Prima</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="dadosFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalRegistros() + ' itens de matéria prima'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida e Filtros Rápidos -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida"
+          p-placeholder="Pesquise por Código ou Descrição..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+      <div class="po-md-3 po-sm-6 switch-col">
+        <po-switch
+          p-label="Ocultar saldos zerados"
+          p-label-on="Sim"
+          p-label-off="Não"
+          [ngModel]="ocultarZerados()"
+          (p-change)="onOcultarZeradosChange($event)"
+        >
+        </po-switch>
+      </div>
+      <div class="po-md-3 po-sm-6 switch-col">
+        <po-switch
+          p-label="Apenas divergências (> 0,1%)"
+          p-label-on="Sim"
+          p-label-off="Não"
+          [ngModel]="apenasDivergencias()"
+          (p-change)="onApenasDivergenciasChange($event)"
+        >
+        </po-switch>
+      </div>
+    </div>
+
+    <!-- Tabela principal PO UI -->
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    <!-- Paginação -->
+    @if (!loading() && dadosFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    <!-- Empty State se vazio -->
+    @if (!loading() && dadosFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum saldo encontrado</h3>
+        <p class="text-muted">
+          Ajuste os filtros de pesquisa acima ou limpe o termo de busca rápida para tentar novamente.
+        </p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

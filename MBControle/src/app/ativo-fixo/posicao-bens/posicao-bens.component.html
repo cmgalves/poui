@@ -1,0 +1,159 @@
+<po-page-default p-title="Posição dos Bens - Ativo Fixo">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de Ativo Fixo do Protheus está offline. O
+        sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Widgets Resumo (KPIs de Ativo Fixo) -->
+  <div class="po-row kpi-row">
+    <!-- Total de Bens -->
+    <div class="po-md-4 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-bens">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-file-text kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Total de Bens</span>
+            <h2 class="kpi-value font-blue">{{ totalBensValidos() }}</h2>
+            <span class="kpi-subtitle">Itens ativos no imobilizado</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Valor Principal Total -->
+    <div class="po-md-4 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-principal">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-purple-light font-purple">
+            <span class="an an-currency-circle-dollar kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Valor Principal Total</span>
+            <h2 class="kpi-value font-purple">
+              {{ totalValorPrincipal() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+            </h2>
+            <span class="kpi-subtitle">Custo histórico de aquisição</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Saldo Residual Total -->
+    <div class="po-md-4 po-sm-12 po-mb-2">
+      <po-widget class="kpi-card card-residual">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-green-light font-green">
+            <span class="an an-coins kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Saldo Residual Total</span>
+            <h2 class="kpi-value font-green">
+              {{ totalSaldoResidual() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+            </h2>
+            <span class="kpi-subtitle">Valor atualizado contábil</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-list-numbers header-icon"></span>
+        <span>Relação de Bens Ativos</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Sincronizar"
+          p-icon="an an-arrows-counter-clockwise"
+          [p-loading]="loading()"
+          (p-click)="onRefresh()"
+        >
+        </po-button>
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="bensFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalItems() + ' bens'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida por Descrição, Código Base, Placa ou Grupo -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida"
+          p-placeholder="Pesquise por descrição, código base, grupo ou placa..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    @if (!loading() && bensFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    @if (!loading() && bensFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum registro encontrado</h3>
+        <p class="text-muted">Não há bens que correspondam ao filtro de busca pesquisado.</p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

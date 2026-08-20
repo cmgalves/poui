@@ -1,0 +1,12 @@
+UPDATE 
+	PCF_INTEG.dbo.TBLOutInteg 
+SET 
+	Integrated = ZZA_INTEGR 
+FROM
+	PCF_INTEG.dbo.TBLOutInteg A INNER JOIN
+	ERPPROD..ZZA010 B ON
+	IDOutInteg = ZZA_ID 
+WHERE 
+	ZZA_FILIAL = '01' AND
+	D_E_L_E_T_ = '' AND
+	ZZA_INTEGR <>  Integrated 

@@ -1,6 +1,20 @@
-import { Component, inject, signal, computed, ChangeDetectionStrategy, ChangeDetectorRef, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  effect,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+  FormsModule,
+} from '@angular/forms';
 import {
   PoButtonModule,
   PoContainerModule,
@@ -14,7 +28,12 @@ import {
   PoTagModule,
   PoWidgetModule,
 } from '@po-ui/ng-components';
-import { KardexFiltros, KardexConsolidadoService, KardexEstoqueTipo } from '../services/kardex-consolidado.service';
+import {
+  KardexFiltros,
+  KardexConsolidadoService,
+  KardexEstoqueTipo,
+} from '../services/kardex-consolidado.service';
+import { FechamentoService } from '../services/fechamento.service';
 
 @Component({
   selector: 'app-kardex-consolidado',
@@ -38,6 +57,7 @@ import { KardexFiltros, KardexConsolidadoService, KardexEstoqueTipo } from '../s
 })
 export class KardexConsolidadoComponent {
   private readonly kardexService = inject(KardexConsolidadoService);
+  private readonly fechamentoService = inject(FechamentoService);
   private readonly poNotification = inject(PoNotificationService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -60,14 +80,50 @@ export class KardexConsolidadoComponent {
   readonly columns: PoTableColumn[] = [
     { property: 'produto', label: 'Produto', width: '130px', type: 'string' },
     { property: 'armazem', label: 'Armazém', width: '90px', type: 'string' },
-    { property: 'qtdeInicial', label: 'Qtd Inicial', width: '140px', type: 'number', format: '1.2-2' },
-    { property: 'qtdeEntrada', label: 'Qtd Entradas', width: '140px', type: 'number', format: '1.2-2' },
+    {
+      property: 'qtdeInicial',
+      label: 'Qtd Inicial',
+      width: '140px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'qtdeEntrada',
+      label: 'Qtd Entradas',
+      width: '140px',
+      type: 'number',
+      format: '1.2-2',
+    },
     { property: 'qtdeSaida', label: 'Qtd Saídas', width: '140px', type: 'number', format: '1.2-2' },
     { property: 'qtdeFinal', label: 'Qtd Final', width: '140px', type: 'number', format: '1.2-2' },
-    { property: 'custoInicial', label: 'Custo Inicial', width: '150px', type: 'number', format: '1.2-2' },
-    { property: 'custoEntrada', label: 'Custo Entradas', width: '150px', type: 'number', format: '1.2-2' },
-    { property: 'custoSaida', label: 'Custo Saídas', width: '150px', type: 'number', format: '1.2-2' },
-    { property: 'custoFinal', label: 'Custo Final', width: '160px', type: 'number', format: '1.2-2' }
+    {
+      property: 'custoInicial',
+      label: 'Custo Inicial',
+      width: '150px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoEntrada',
+      label: 'Custo Entradas',
+      width: '150px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoSaida',
+      label: 'Custo Saídas',
+      width: '150px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoFinal',
+      label: 'Custo Final',
+      width: '160px',
+      type: 'number',
+      format: '1.2-2',
+    },
   ];
 
   // Opções de combo para Filial
@@ -82,7 +138,7 @@ export class KardexConsolidadoComponent {
   // Computed signal que filtra produtos cujos valores de estoque estejam 100% zerados E pelo termo de busca
   readonly movimentosFiltrados = computed(() => {
     const query = this.searchTerm().toLowerCase().trim();
-    return this.movimentos().filter(m => {
+    return this.movimentos().filter((m) => {
       // 1. Ocultação de registros 100% zerados
       const temValor =
         Math.abs(m.qtdeInicial) > 0 ||
@@ -124,30 +180,33 @@ export class KardexConsolidadoComponent {
   readonly totalItems = computed(() => this.movimentosFiltrados().length);
 
   // KPIs dinâmicos baseados nas linhas filtradas
-  readonly totalRegistros = computed(() =>
-    this.movimentosFiltrados().length
-  );
+  readonly totalRegistros = computed(() => this.movimentosFiltrados().length);
 
-  readonly totalItensSaldo = computed(() =>
-    this.movimentosFiltrados().filter(m => m.qtdeFinal > 0).length
+  readonly totalItensSaldo = computed(
+    () => this.movimentosFiltrados().filter((m) => m.qtdeFinal > 0).length,
   );
 
   readonly totalQtdeEntradas = computed(() =>
-    this.movimentosFiltrados().reduce((acc, current) => acc + current.qtdeEntrada, 0)
+    this.movimentosFiltrados().reduce((acc, current) => acc + current.qtdeEntrada, 0),
   );
 
   readonly totalCustoEstoque = computed(() =>
-    this.movimentosFiltrados().reduce((acc, current) => acc + current.custoFinal, 0)
+    this.movimentosFiltrados().reduce((acc, current) => acc + current.custoFinal, 0),
   );
 
   constructor() {
-    // Inicialização do Formulário Reativo
+    // Inicialização do Formulário Reativo com valores vazios
     this.filterForm = this.fb.group({
-      xcDtIni: ['2026-03-31', Validators.required],
-      xcDtFim: ['2026-04-30', Validators.required],
+      xcDtIni: ['', Validators.required],
+      xcDtFim: ['', Validators.required],
       xcFilial: ['01', Validators.required],
       xcArmde: ['01', Validators.required],
       xcArmte: ['98', Validators.required],
+    });
+
+    // Escuta mudanças na Filial para carregar a data de fechamento correspondente
+    this.filterForm.get('xcFilial')?.valueChanges.subscribe((filial) => {
+      this.atualizarDatasPorFilial(filial, false);
     });
 
     // Reações reativas aos signals do estado
@@ -171,7 +230,26 @@ export class KardexConsolidadoComponent {
   }
 
   ngOnInit(): void {
-    this.onApplyFilters();
+    // Executa a busca inicial ao entrar na tela após carregar as datas dinâmicas
+    this.atualizarDatasPorFilial('01', true);
+  }
+
+  /**
+   * Atualiza as datas inicial e final do formulário baseado na filial selecionada
+   */
+  atualizarDatasPorFilial(filial: string, dispararBusca: boolean): void {
+    this.fechamentoService.buscarDataFechamento(filial).subscribe((dataIni) => {
+      const dataFim = this.fechamentoService.calcularDataFimMesSeguinte(dataIni);
+      this.filterForm.patchValue({
+        xcDtIni: dataIni,
+        xcDtFim: dataFim,
+      });
+
+      if (dispararBusca) {
+        this.onApplyFilters();
+      }
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -211,7 +289,7 @@ export class KardexConsolidadoComponent {
       xcDtFim: formatDateToApi(rawValues.xcDtFim),
       xcFilial: rawValues.xcFilial,
       xcArmde: String(rawValues.xcArmde).padStart(2, '0'),
-      xcArmte: String(rawValues.xcArmte).padStart(2, '0')
+      xcArmte: String(rawValues.xcArmte).padStart(2, '0'),
     };
 
     this.kardexService.loadMovimentos(apiFilters);
@@ -237,7 +315,7 @@ export class KardexConsolidadoComponent {
       'Custo Inicial',
       'Custo Entradas',
       'Custo Saídas',
-      'Custo Final'
+      'Custo Final',
     ];
 
     const formatExcelNumber = (num: number): string => {
@@ -245,7 +323,7 @@ export class KardexConsolidadoComponent {
       return num.toFixed(2).replace('.', ',');
     };
 
-    const rows = data.map(m => {
+    const rows = data.map((m) => {
       return [
         m.produto,
         m.armazem,
@@ -256,7 +334,7 @@ export class KardexConsolidadoComponent {
         formatExcelNumber(m.custoInicial),
         formatExcelNumber(m.custoEntrada),
         formatExcelNumber(m.custoSaida),
-        formatExcelNumber(m.custoFinal)
+        formatExcelNumber(m.custoFinal),
       ].join(';');
     });
 
@@ -282,6 +360,6 @@ export class KardexConsolidadoComponent {
    * Alterna a expansão dos filtros
    */
   toggleFilters(): void {
-    this.isFiltersExpanded.update(val => !val);
+    this.isFiltersExpanded.update((val) => !val);
   }
 }

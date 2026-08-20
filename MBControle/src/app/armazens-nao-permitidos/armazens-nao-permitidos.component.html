@@ -1,0 +1,165 @@
+<po-page-default p-title="Armazéns Não Permitidos - Filial 01">
+  <!-- Status da API Informativo -->
+  @if (!apiOnline()) {
+    <div class="offline-alert">
+      <span class="an an-warning alert-icon"></span>
+      <div class="alert-content">
+        <strong>Modo Demonstração Ativo:</strong> A API de Armazéns Não Permitidos do Protheus está
+        offline. O sistema carregou dados simulados locais para permitir testes.
+      </div>
+    </div>
+  }
+
+  <!-- Widgets Resumo (KPIs de Armazéns Não Permitidos) -->
+  <div class="po-row kpi-row">
+    <!-- Total de Registros -->
+    <div class="po-md-4 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-registros">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-blue-light font-blue">
+            <span class="an an-list-numbers kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Total de Registros</span>
+            <h2 class="kpi-value font-blue">{{ totalRegistros() }}</h2>
+            <span class="kpi-subtitle">Ocorrências identificadas</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Total de Locais Afetados -->
+    <div class="po-md-4 po-sm-6 po-mb-2">
+      <po-widget class="kpi-card card-locais">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-orange-light font-orange">
+            <span class="an an-warning-circle kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Locais Afetados</span>
+            <h2 class="kpi-value font-orange">{{ totalLocaisDistintos() }}</h2>
+            <span class="kpi-subtitle">Armazéns com divergências</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+
+    <!-- Quantidade Inicial Total -->
+    <div class="po-md-4 po-sm-12 po-mb-2">
+      <po-widget class="kpi-card card-quantidade">
+        <div class="kpi-inner">
+          <div class="kpi-icon-container bg-purple-light font-purple">
+            <span class="an an-package kpi-icon"></span>
+          </div>
+          <div class="kpi-info">
+            <span class="kpi-title text-muted">Quantidade Total</span>
+            <h2 class="kpi-value font-purple">{{ totalQuantidade() | number: '1.2-2' }}</h2>
+            <span class="kpi-subtitle">Unidades em saldo inicial</span>
+          </div>
+        </div>
+      </po-widget>
+    </div>
+  </div>
+
+  <!-- Tabela de Resultados -->
+  <po-container class="table-container">
+    <div class="table-header">
+      <div class="table-title">
+        <span class="an an-package header-icon"></span>
+        <span>Produtos e Armazéns Divergentes</span>
+      </div>
+      <div class="table-actions">
+        <po-button
+          p-label="Sincronizar"
+          p-icon="an an-arrows-counter-clockwise"
+          [p-loading]="loading()"
+          (p-click)="onRefresh()"
+        >
+        </po-button>
+        <po-button
+          p-label="Deletar Armazéns"
+          p-icon="an an-trash"
+          p-kind="danger"
+          [p-disabled]="movimentosFiltrados().length === 0 || loading()"
+          (p-click)="onDeleteArmazens()"
+        >
+        </po-button>
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
+          p-kind="secondary"
+          [p-disabled]="movimentosFiltrados().length === 0"
+          (p-click)="onExportExcel()"
+        >
+        </po-button>
+        <po-tag [p-value]="totalRegistros() + ' registros'"> </po-tag>
+      </div>
+    </div>
+    <po-divider></po-divider>
+
+    <!-- Pesquisa Rápida por Produto ou Armazém -->
+    <div class="po-row po-mb-2 search-row">
+      <div class="po-md-6 po-sm-12">
+        <po-input
+          p-label="Pesquisa rápida"
+          p-placeholder="Pesquise por código de produto ou número do armazém..."
+          p-icon="an an-magnifying-glass"
+          p-clean="true"
+          [ngModel]="searchTerm()"
+          (p-change-model)="onSearchChange($event)"
+        >
+        </po-input>
+      </div>
+    </div>
+
+    <div class="table-responsive-wrapper">
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
+        [p-loading]="loading()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-sort="true"
+        [p-hide-columns-manager]="true"
+        (p-sort-by)="onSortChange($event)"
+      >
+      </po-table>
+    </div>
+
+    @if (!loading() && movimentosFiltrados().length > 0) {
+      <div class="pagination-row po-row po-mt-2">
+        <div class="po-sm-12 po-md-6 pagination-summary">
+          Total de registros: <strong>{{ totalItems() }}</strong>
+        </div>
+        <div class="po-sm-12 po-md-6 pagination-actions">
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
+        </div>
+      </div>
+    }
+
+    @if (!loading() && movimentosFiltrados().length === 0) {
+      <div class="empty-state">
+        <span class="an an-magnifying-glass empty-icon"></span>
+        <h3>Nenhum registro encontrado</h3>
+        <p class="text-muted">
+          Não há armazéns ou produtos com movimentações não permitidas correspondentes aos filtros.
+        </p>
+      </div>
+    }
+  </po-container>
+</po-page-default>

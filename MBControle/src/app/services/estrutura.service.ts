@@ -24,7 +24,8 @@ export class EstruturaService {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    this.http.post<any>(this.apiUrl, {})
+    this.http
+      .post<any>(this.apiUrl, {})
       .pipe(
         tap((response) => {
           this.apiOnlineSignal.set(true);
@@ -55,11 +56,13 @@ export class EstruturaService {
         catchError((err) => {
           console.warn('Erro ao buscar estruturas:', err);
           this.apiOnlineSignal.set(false);
-          this.errorSignal.set('Não foi possível conectar à API de estruturas. Verifique a conexão e tente novamente.');
+          this.errorSignal.set(
+            'Não foi possível conectar à API de estruturas. Verifique a conexão e tente novamente.',
+          );
           this.itemsSignal.set([]);
           this.loadingSignal.set(false);
           return of([]);
-        })
+        }),
       )
       .subscribe();
   }

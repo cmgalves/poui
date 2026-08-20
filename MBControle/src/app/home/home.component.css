@@ -1,0 +1,181 @@
+.navigation-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 576px) {
+  .navigation-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 992px) {
+  .navigation-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.nav-card-col {
+  display: flex;
+}
+
+.nav-card {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.3s ease;
+  background: white;
+  border-left: 4px solid;
+  border: 1px solid #edf2f7;
+  border-left-width: 4px;
+  cursor: pointer;
+  flex: 1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.nav-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.nav-card-blue {
+  border-left-color: #2a2d9c;
+  background: linear-gradient(135deg, rgba(42, 45, 156, 0.01) 0%, rgba(42, 45, 156, 0.03) 100%);
+}
+
+.nav-card-blue:hover {
+  border-left-color: #1a1d6c;
+}
+
+.nav-card-green {
+  border-left-color: #16a34a;
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.01) 0%, rgba(22, 163, 74, 0.03) 100%);
+}
+
+.nav-card-green:hover {
+  border-left-color: #15803d;
+}
+
+.nav-card-purple {
+  border-left-color: #7c3aed;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.01) 0%, rgba(124, 58, 237, 0.03) 100%);
+}
+
+.nav-card-purple:hover {
+  border-left-color: #6d28d9;
+}
+
+.nav-card-orange {
+  border-left-color: #ea580c;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.01) 0%, rgba(234, 88, 12, 0.03) 100%);
+}
+
+.nav-card-orange:hover {
+  border-left-color: #c2410c;
+}
+
+.nav-card-icon {
+  font-size: 2.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 0.5rem;
+}
+
+.nav-card-blue .nav-card-icon {
+  color: #2a2d9c;
+  background: rgba(42, 45, 156, 0.08);
+}
+
+.nav-card-green .nav-card-icon {
+  color: #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.nav-card-purple .nav-card-icon {
+  color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+}
+
+.nav-card-orange .nav-card-icon {
+  color: #ea580c;
+  background: rgba(234, 88, 12, 0.08);
+}
+
+.nav-card-content {
+  flex: 1;
+}
+
+.nav-card-content h3 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.nav-card-content p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #718096;
+}
+
+.nav-card-arrow {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  color: #cbd5e0;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+}
+
+.nav-card:hover .nav-card-arrow {
+  color: #4a5568;
+  transform: translateX(3px);
+}
+
+/* Agrupamento por seções de negócio */
+.card-group-section {
+  margin-bottom: 2.5rem;
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #edf2f7;
+}
+
+.group-title span:first-child {
+  font-size: 1.5rem;
+}
+
+/* Cores específicas de cada grupo */
+.font-blue {
+  color: #1565c0;
+}
+
+.font-purple {
+  color: #7c3aed;
+}
+
+.font-orange {
+  color: #e65100;
+}
+
+.font-green {
+  color: #2e7d32;
+}

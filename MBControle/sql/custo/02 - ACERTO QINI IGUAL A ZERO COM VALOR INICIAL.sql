@@ -1,0 +1,92 @@
+--ALTERAR AS DATAS PARA 20260430
+--QUANTIDADE IGUAL A ZERO E O VALOR DIFERENTE DE ZERO
+DECLARE @FECHA VARCHAR(8)
+SET @FECHA = (SELECT MAX(B9_DATA) FROM ERPPROD..SB9010 WHERE D_E_L_E_T_ = '' AND B9_FILIAL = '01')
+--SET @FECHA = '20260630'
+
+select 
+	'EXEC ERPPROD..sp_Estoque_Ajusta_SaldoInicial_Fechamento ''' + B9_COD+ ''',' + '''' +
+	CASE WHEN B9_VINI1 < 0 THEN '005' ELSE '505' END + ''',' + '''' +
+	CASE WHEN B9_VINI1 < 0 THEN 'DE6' ELSE 'RE6' END + ''',' + '' +
+	CONVERT(VARCHAR(15), (B9_QINI)) + ',' + '' +
+	CONVERT(VARCHAR(15), (ABS(B9_VINI1))) + ',' + '''' +
+	B9_LOCAL + ''',' + '''' + @FECHA + ''''  EXECD3, 
+    -- Monta a string do UPDATE fazendo a conta e convertendo para texto corretamente
+    'UPDATE ERPPROD..SB9010 SET B9_QINI = 0, B9_QISEGUM = 0, B9_VINI1 = 0, B9_CM1 = ' + 
+    REPLACE(CAST(CAST(CASE WHEN B1_XCSTFAB = 0 THEN CUSTOHISTORICO ELSE B1_XCSTFAB END AS DECIMAL(18,5)) AS VARCHAR(50)), ',', '.') + 
+    ' WHERE B9_COD = ''' + A.B9_COD + 
+    ''' AND B9_LOCAL = ''' + A.B9_LOCAL + 
+    ''' AND B9_FILIAL = ''01'' AND B9_DATA = ''' + @FECHA + ''' AND D_E_L_E_T_ = '''';' EXECB9, 
+    B9_VINI1, B1_CUSTD, B1_XCSTFAB, CUSTOHISTORICO, *
+FROM 
+	ERPPROD..SB9010 A INNER JOIN
+	ERPPROD..SB1010 B ON 1 = 1
+	AND B9_FILIAL = B1_FILIAL  
+	AND B9_COD = B1_COD LEFT JOIN 
+	ERPPROD..CUSTOMB C ON 
+	B9_COD = COD
+WHERE 1 = 1
+	AND A.D_E_L_E_T_ = ' '
+	AND B.D_E_L_E_T_ = ' '
+	AND B9_FILIAL = '01'
+	AND B9_DATA = @FECHA
+	AND B9_QINI = 0
+	AND B9_VINI1 <> 0
+ORDER BY
+	3
+/*
+
+
+
+
+*/
+
+SELECT 
+	*
+FROM 
+	ERPPROD..SD3010 
+WHERE 1 = 1
+	AND D_E_L_E_T_ = ''
+	AND D3_DOC = 'AJU' + RIGHT(@FECHA, 6)
+	AND D3_EMISSAO = @FECHA  
+ORDER BY 
+	1
+	/*
+	select 
+	'EXEC ERPPROD..sp_Estoque_Ajusta_SaldoInicial_Fechamento ''' + B9_COD+ ''',' + '''' +
+	CASE WHEN B9_VINI1 < 0 THEN '005' ELSE '505' END + ''',' + '''' +
+	CASE WHEN B9_VINI1 < 0 THEN 'DE6' ELSE 'RE6' END + ''',' + '' +
+	CONVERT(VARCHAR(15), (B9_QINI)) + ',' + '' +
+	CASE WHEN B9_VINI1 < 0 THEN CONVERT(VARCHAR(15), (B9_VINI1) * -1) ELSE CONVERT(VARCHAR(15), (B9_VINI1)) END + ',' + '''' +
+	B9_LOCAL + ''',' + '''' + @FECHA + ''''  EXECD3, 
+    -- Monta a string do UPDATE fazendo a conta e convertendo para texto corretamente
+    'UPDATE ERPPROD..SB9010 SET B9_QINI = 0, B9_QISEGUM = 0, B9_VINI1 = 0, B9_CM1 = ' + 
+    REPLACE(CAST(CAST(CUSTOHISTORICO AS DECIMAL(18,5)) AS VARCHAR(50)), ',', '.') + 
+    ' WHERE B9_COD = ''' + A.B9_COD + 
+    ''' AND B9_LOCAL = ''' + A.B9_LOCAL + 
+    ''' AND B9_FILIAL = ''01'' AND B9_DATA = ''' + @FECHA + ''' AND D_E_L_E_T_ = '''';' EXECB9, 
+    B9_VINI1, B1_CUSTD, *
+	*/
+
+SELECT 
+	B9_COD D3_COD, 
+	CASE WHEN B9_VINI1 < 0 THEN '005' ELSE '505' END D3_TM, 
+	CASE WHEN B9_VINI1 < 0 THEN 'DE6' ELSE 'RE6' END D3_CF, 
+	B9_QINI D3_QUANT, 
+	REPLACE(CAST(CAST(ABS(B9_VINI1) AS DECIMAL(18,5)) AS VARCHAR(50)), ',', '.') D3_CUSTO1, 
+	B9_LOCAL D3_LOCAL, B9_DATA D3_EMISSAO
+FROM 
+	ERPPROD..SB9010 A INNER JOIN
+	ERPPROD..SB1010 B ON 1 = 1
+	AND B9_FILIAL = B1_FILIAL  
+	AND B9_COD = B1_COD
+WHERE 1 = 1
+	AND A.D_E_L_E_T_ = ' '
+	AND B.D_E_L_E_T_ = ' '
+	AND B9_DATA >= '20250101'
+	AND B9_FILIAL = '01'
+	AND B9_QINI = 0
+	AND B9_VINI1 <> 0
+ORDER BY
+	3
+	

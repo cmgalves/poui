@@ -1,0 +1,273 @@
+/* Estilização Premium para o Cadastro de Mão de Obra */
+
+/* Alerta de Modo de Simulação (API Offline) */
+.api-status-warning {
+  margin-bottom: 20px;
+}
+
+.warning-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #fffde7 0%, #fff9c4 100%);
+  border-left: 5px solid #fbc02d;
+  padding: 16px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(251, 192, 45, 0.12);
+  color: #5d4037;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.warning-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(251, 192, 45, 0.2);
+}
+
+.warning-icon {
+  font-size: 24px;
+  color: #fbc02d;
+  flex-shrink: 0;
+}
+
+.warning-text {
+  flex-grow: 1;
+}
+
+.warning-text strong {
+  color: #3e2723;
+  display: inline;
+}
+
+/* Painel de Controles (Pesquisa e Ações) */
+.controls-card {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  background-color: #ffffff;
+  border: 1px solid #edf2f7;
+  padding: 16px 24px;
+  margin-bottom: 24px;
+}
+
+.control-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.actions-btn-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  height: 40px; /* Alinha a altura com a caixa de texto do input */
+}
+
+/* Container da Tabela */
+.table-container {
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  background-color: #ffffff;
+  border: 1px solid #edf2f7;
+  padding: 16px 20px 24px 20px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Paginação Personalizada Premium */
+.custom-pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f7;
+}
+
+.pagination-left {
+  display: flex;
+  align-items: center;
+}
+
+.pagination-total {
+  font-size: 14px;
+  color: #718096;
+}
+
+.pagination-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.pagination-page-info {
+  font-size: 14px;
+  color: #4a5568;
+}
+
+/* Estado de Carregamento (Spinner) */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 24px;
+  color: #718096;
+}
+
+.loading-container p {
+  margin-top: 16px;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+/* Estado Vazio */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 24px;
+  text-align: center;
+  background-color: #fcfcfc;
+  border: 2px dashed #edf2f7;
+  border-radius: 12px;
+  margin-top: 16px;
+}
+
+.empty-icon {
+  font-size: 48px;
+  color: #cbd5e0;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #4a5568;
+  margin: 0 0 8px 0;
+}
+
+.empty-state p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: #a0aec0;
+}
+
+/* Informações extras no formulário */
+.calculated-info-text {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #718096;
+  font-style: italic;
+}
+
+/* Ajustes profundos no PO UI para harmonia premium */
+:host ::ng-deep .po-container-body {
+  padding: 16px 24px !important;
+}
+
+/* Customização da Tabela PO UI */
+:host ::ng-deep .po-table-striped tbody tr:nth-of-type(odd) {
+  background-color: #fafbfc;
+}
+
+:host ::ng-deep .po-table-container {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #edf2f7;
+}
+
+:host ::ng-deep .po-table-header {
+  background-color: #f7fafc;
+  color: #2d3748;
+  font-weight: 600;
+}
+
+:host ::ng-deep .po-table tbody td {
+  padding: 12px 8px !important;
+  font-size: 14px;
+  color: #4a5568;
+}
+
+:host ::ng-deep .po-table-action-icon {
+  font-size: 18px !important;
+  color: #718096;
+  transition: color 0.2s ease;
+}
+
+:host ::ng-deep .po-table-action-icon:hover {
+  color: #2b6cb0;
+}
+
+/* Ajustes responsivos */
+@media (max-width: 768px) {
+  .controls-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .actions-btn-container {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .custom-pagination-container {
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .pagination-right {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .warning-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+/* Estilos para os Gráficos Analíticos */
+.charts-row {
+  margin-top: 16px;
+}
+
+.chart-container-card {
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  background-color: #ffffff;
+  border: 1px solid #edf2f7;
+  padding: 20px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chart-container-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  border-color: #cbd5e0;
+}
+
+/* Customização dos Gráficos PO UI para Harmonia Visual */
+:host ::ng-deep .po-chart-container {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+:host ::ng-deep .po-chart-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+  margin-bottom: 16px;
+}

@@ -1,7 +1,24 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PoButtonModule, PoContainerModule, PoFieldModule, PoLoadingModule, PoNotificationService, PoPageModule, PoTableColumn, PoTableModule } from '@po-ui/ng-components';
+import {
+  PoButtonModule,
+  PoContainerModule,
+  PoFieldModule,
+  PoLoadingModule,
+  PoNotificationService,
+  PoPageModule,
+  PoTableColumn,
+  PoTableModule,
+} from '@po-ui/ng-components';
 import { EstruturaService, EstruturaRecord } from '../services/estrutura.service';
 
 @Component({
@@ -65,8 +82,10 @@ export class EstruturaComponent {
     if (query) {
       result = result.filter((item) =>
         Object.values(item).some((value) =>
-          String(value ?? '').toLowerCase().includes(query)
-        )
+          String(value ?? '')
+            .toLowerCase()
+            .includes(query),
+        ),
       );
     }
 

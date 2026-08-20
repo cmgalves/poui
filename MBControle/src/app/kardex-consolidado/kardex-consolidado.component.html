@@ -1,11 +1,11 @@
 <po-page-default p-title="Relatório de Kardex Consolidado (PCP)">
-  
   <!-- Status da API Informativo -->
   @if (!apiOnline()) {
     <div class="offline-alert">
       <span class="an an-warning alert-icon"></span>
       <div class="alert-content">
-        <strong>Modo Demonstração Ativo:</strong> A API de produção do Kardex está offline. O sistema carregou dados simulados locais para permitir testes.
+        <strong>Modo Demonstração Ativo:</strong> A API de produção do Kardex está offline. O
+        sistema carregou dados simulados locais para permitir testes.
       </div>
     </div>
   }
@@ -17,60 +17,62 @@
         <span class="an an-funnel header-icon"></span>
         <span>Painel de Filtros do Kardex</span>
       </div>
-      <span class="an toggle-icon" [class.an-caret-down]="!isFiltersExpanded()" [class.an-caret-up]="isFiltersExpanded()"></span>
+      <span
+        class="an toggle-icon"
+        [class.an-caret-down]="!isFiltersExpanded()"
+        [class.an-caret-up]="isFiltersExpanded()"
+      ></span>
     </div>
 
     @if (isFiltersExpanded()) {
       <po-divider></po-divider>
       <form [formGroup]="filterForm" class="po-row" (ngSubmit)="onApplyFilters()">
         <div class="po-md-3 po-sm-6">
-          <po-datepicker 
-            formControlName="xcDtIni" 
-            p-label="Data Inicial" 
-            p-required="true">
+          <po-datepicker formControlName="xcDtIni" p-label="Data Inicial" p-required="true">
           </po-datepicker>
         </div>
         <div class="po-md-3 po-sm-6">
-          <po-datepicker 
-            formControlName="xcDtFim" 
-            p-label="Data Final" 
-            p-required="true">
+          <po-datepicker formControlName="xcDtFim" p-label="Data Final" p-required="true">
           </po-datepicker>
         </div>
         <div class="po-md-2 po-sm-6">
-          <po-select 
-            formControlName="xcFilial" 
-            p-label="Filial" 
-            [p-options]="filialOptions" 
-            p-required="true">
+          <po-select
+            formControlName="xcFilial"
+            p-label="Filial"
+            [p-options]="filialOptions"
+            p-required="true"
+          >
           </po-select>
         </div>
         <div class="po-md-2 po-sm-6">
-          <po-input 
-            formControlName="xcArmde" 
-            p-label="Armazém De" 
+          <po-input
+            formControlName="xcArmde"
+            p-label="Armazém De"
             p-required="true"
             [p-maxlength]="2"
-            p-placeholder="Ex: 01">
+            p-placeholder="Ex: 01"
+          >
           </po-input>
         </div>
         <div class="po-md-2 po-sm-6">
-          <po-input 
-            formControlName="xcArmte" 
-            p-label="Armazém Até" 
+          <po-input
+            formControlName="xcArmte"
+            p-label="Armazém Até"
             p-required="true"
             [p-maxlength]="2"
-            p-placeholder="Ex: 98">
+            p-placeholder="Ex: 98"
+          >
           </po-input>
         </div>
 
         <div class="po-md-12 filter-actions">
-          <po-button 
-            p-label="Pesquisar Kardex" 
-            p-kind="primary" 
+          <po-button
+            p-label="Pesquisar Kardex"
+            p-kind="primary"
             p-icon="an an-magnifying-glass"
             [p-loading]="loading()"
-            (po-click)="onApplyFilters()">
+            (po-click)="onApplyFilters()"
+          >
           </po-button>
         </div>
       </form>
@@ -102,7 +104,7 @@
           </div>
           <div class="kpi-info">
             <span class="kpi-title text-muted">Entradas do Período</span>
-            <h2 class="kpi-value font-green">{{ totalQtdeEntradas() | number:'1.2-2' }}</h2>
+            <h2 class="kpi-value font-green">{{ totalQtdeEntradas() | number: '1.2-2' }}</h2>
             <span class="kpi-subtitle">Volume físico total que deu entrada</span>
           </div>
         </div>
@@ -118,7 +120,7 @@
           <div class="kpi-info">
             <span class="kpi-title text-muted">Valor Total do Estoque</span>
             <h2 class="kpi-value font-red">
-              {{ totalCustoEstoque() | currency:'BRL':'symbol':'1.2-2' }}
+              {{ totalCustoEstoque() | currency: 'BRL' : 'symbol' : '1.2-2' }}
             </h2>
             <span class="kpi-subtitle">Custo final do inventário consolidado</span>
           </div>
@@ -135,41 +137,42 @@
         <span>Movimentações do Kardex</span>
       </div>
       <div class="table-actions">
-        <po-button 
-          p-label="Exportar Excel" 
-          p-icon="an an-file-spreadsheet" 
+        <po-button
+          p-label="Exportar Excel"
+          p-icon="an an-file-spreadsheet"
           p-kind="secondary"
           [p-disabled]="movimentosFiltrados().length === 0"
-          (p-click)="onExportExcel()">
+          (p-click)="onExportExcel()"
+        >
         </po-button>
-        <po-tag 
-          [p-value]="totalRegistros() + ' registros encontrados'">
-        </po-tag>
+        <po-tag [p-value]="totalRegistros() + ' registros encontrados'"> </po-tag>
       </div>
     </div>
     <po-divider></po-divider>
-    
+
     <!-- Pesquisa Rápida de Produtos -->
     <div class="po-row po-mb-2 search-row">
       <div class="po-md-6 po-sm-12">
-        <po-input 
-          p-label="Pesquisar produto" 
-          p-placeholder="Busque por código de produto (ex: 0383PT)..." 
+        <po-input
+          p-label="Pesquisar produto"
+          p-placeholder="Busque por código de produto (ex: 0383PT)..."
           p-icon="an an-magnifying-glass"
           p-clean="true"
           [ngModel]="searchTerm()"
-          (p-change-model)="onSearchChange($event)">
+          (p-change-model)="onSearchChange($event)"
+        >
         </po-input>
       </div>
     </div>
-    
+
     <div class="table-responsive-wrapper">
-      <po-table 
-        [p-columns]="columns" 
-        [p-items]="pagedItems()" 
+      <po-table
+        [p-columns]="columns"
+        [p-items]="pagedItems()"
         [p-loading]="loading()"
         [p-striped]="true"
-        [p-show-more-disabled]="true">
+        [p-show-more-disabled]="true"
+      >
       </po-table>
     </div>
 
@@ -179,11 +182,22 @@
           Total de registros: <strong>{{ totalItems() }}</strong>
         </div>
         <div class="po-sm-12 po-md-6 pagination-actions">
-          <po-button p-icon="an an-arrow-left" p-tooltip="Página anterior" [p-disabled]="currentPage() === 1"
-            (p-click)="onPageChange(currentPage() - 1)"></po-button>
-          <span class="pagination-info">Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong></span>
-          <po-button p-icon="an an-arrow-right" p-tooltip="Próxima página" [p-disabled]="currentPage() === totalPages()"
-            (p-click)="onPageChange(currentPage() + 1)"></po-button>
+          <po-button
+            p-icon="an an-arrow-left"
+            p-tooltip="Página anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="onPageChange(currentPage() - 1)"
+          ></po-button>
+          <span class="pagination-info"
+            >Página <strong>{{ currentPage() }}</strong> de
+            <strong>{{ totalPages() }}</strong></span
+          >
+          <po-button
+            p-icon="an an-arrow-right"
+            p-tooltip="Próxima página"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="onPageChange(currentPage() + 1)"
+          ></po-button>
         </div>
       </div>
     }
@@ -196,5 +210,4 @@
       </div>
     }
   </po-container>
-
 </po-page-default>

@@ -1,0 +1,32 @@
+SELECT *
+FROM
+    SB9010
+WHERE 1 = 1
+    AND B9_COD = 'ARA010010      '
+    AND B9_DATA = '20191031'
+    AND B9_LOCAL = '01'
+    AND B9_FILIAL = '01';
+
+SELECT *
+FROM
+    SB9010
+WHERE 1 = 1
+    AND B9_COD = 'ARA010010      '
+    AND B9_DATA = '20191130'
+    AND B9_LOCAL = '01'
+    AND B9_FILIAL = '01';
+
+
+    SELECT
+			*
+		FROM
+			SD1010 A
+			INNER JOIN SF4010 B ON 1 = 1
+				AND D1_TES = F4_CODIGO
+		WHERE
+		1 = 1
+			AND A.D_E_L_E_T_ = ' '
+			AND B.D_E_L_E_T_ = ' '
+			AND D1_COD = 'ARA010010      '
+			AND LEFT(D1_DTDIGIT, 6) = '201910'
+			AND F4_ESTOQUE = 'S';

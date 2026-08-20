@@ -1,4 +1,12 @@
-import { Component, inject, signal, computed, ChangeDetectionStrategy, ChangeDetectorRef, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  effect,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -62,10 +70,29 @@ export class ProdutoComponent {
     { property: 'codigo', label: 'Código', width: '120px', type: 'string' },
     { property: 'descricao', label: 'Descrição do Produto', width: '600px', type: 'string' },
     { property: 'tipo', label: 'Tipo', width: '100px', type: 'string' },
-    { property: 'custoFabrica', label: 'Custo Fábrica', width: '140px', type: 'number', format: '1.2-2' },
-    { property: 'custoAtual', label: 'Custo Atual', width: '140px', type: 'number', format: '1.2-2' },
+    {
+      property: 'custoFabrica',
+      label: 'Custo Fábrica',
+      width: '140px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoComercial',
+      label: 'Custo Comercial',
+      width: '140px',
+      type: 'number',
+      format: '1.2-2',
+    },
+    {
+      property: 'custoAtual',
+      label: 'Custo Atual',
+      width: '140px',
+      type: 'number',
+      format: '1.2-2',
+    },
     { property: 'estrutura', label: 'Estrutura', type: 'number', width: '110px' },
-    { property: 'bloqueado', label: 'Bloqueado', width: '110px', type: 'string' }
+    { property: 'bloqueado', label: 'Bloqueado', width: '110px', type: 'string' },
   ];
 
   // Expose signals from service
@@ -130,7 +157,7 @@ export class ProdutoComponent {
       result = result.filter(
         (p) =>
           (p.descricao || '').toLowerCase().includes(query) ||
-          (p.codigo || '').toLowerCase().includes(query)
+          (p.codigo || '').toLowerCase().includes(query),
       );
     }
 
@@ -248,5 +275,60 @@ export class ProdutoComponent {
   refreshProducts(): void {
     this.productService.loadProducts();
     this.poNotification.success('Catálogo de produtos atualizado!');
+  }
+
+  // Export products catalog to Excel (CSV format for Brazilian MS Excel compatibility)
+  exportToExcel(): void {
+    const data = this.products();
+    if (data.length === 0) {
+      this.poNotification.warning('Nenhum produto disponível para exportação.');
+      return;
+    }
+
+    const headers = [
+      'Filial',
+      'Código',
+      'Descrição do Produto',
+      'Tipo',
+      'Custo Fábrica',
+      'Custo Indústria',
+      'Custo Atual',
+      'Estrutura',
+      'Bloqueado',
+    ];
+
+    const formatExcelNumber = (num: number): string => {
+      if (num === null || num === undefined) return '0,00';
+      return num.toFixed(2).replace('.', ',');
+    };
+
+    const rows = data.map((p) => {
+      return [
+        p.filial || '',
+        p.codigo || '',
+        p.descricao || '',
+        p.tipo || '',
+        formatExcelNumber(p.custoFabrica),
+        formatExcelNumber(p.custoComercial),
+        formatExcelNumber(p.custoAtual),
+        p.estrutura !== undefined && p.estrutura !== null ? String(p.estrutura) : '0',
+        p.bloqueado || 'NAO',
+      ].join(';');
+    });
+
+    const csvContent = '\ufeff' + [headers.join(';'), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.setAttribute('download', 'catalogo_completo_produtos.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    this.poNotification.success(
+      'Catálogo completo de produtos exportado com sucesso para o Excel.',
+    );
   }
 }

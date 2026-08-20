@@ -1,1 +1,104 @@
 /* You can add global styles to this file, and also import other style files */
+
+:root {
+  /* Cores baseadas no novo tema padrão azul da TOTVS/PO UI */
+  --color-brand-01-lightest: #f0f9ff;
+  --color-brand-01-lighter: #e0f2fe;
+  --color-brand-01-light: #7dd3fc;
+  --color-brand-01-base: #0284c7;
+  --color-brand-01-dark: #0369a1;
+  --color-brand-01-darker: #0c4a6e;
+  --color-brand-01-darkest: #082f49;
+
+  --color-brand-02-base: #b92f72;
+  --color-brand-03-base: #ffd464;
+
+  --color-action-default: var(--color-brand-01-base);
+  --color-action-hover: var(--color-brand-01-dark);
+  --color-action-pressed: var(--color-brand-01-darker);
+  --color-action-focus: var(--color-brand-01-darkest);
+
+  /* Sobrescreve as variáveis do tema antigo da TOTVS */
+  --color-primary: #0284c7;
+  --color-primary-dark-20: #0369a1;
+  --color-primary-dark-40: #0c4a6e;
+  --color-primary-light-95: #f0f9ff;
+  --color-primary-light-80: #e0f2fe;
+
+  --color-secondary: var(--color-action-default);
+  --color-secondary-dark-20: var(--color-brand-01-dark);
+  --color-secondary-dark-40: var(--color-brand-01-darker);
+  --color-secondary-dark-80: var(--color-brand-01-darkest);
+
+  --color-secondary-dark-60: #0c4a6e;
+  --color-secondary-dark-60-alpha-70: rgba(12, 74, 110, 0.7);
+
+  /* Variáveis específicas do Menu para ter o mesmo tom azul do configProtheus */
+  --color-menu-color-menu-collapse-icon: #0284c7; /* Botão de colapso */
+  --color-menu-color-menu-item-text: #0369a1; /* Cor do texto e ícones dos itens */
+  --color-menu-color-menu-item-selected: #0c4a6e; /* Cor do texto selecionado */
+  
+  --color-menu-background-color-item-selected: #e0f2fe; /* Fundo do item selecionado (azul claro) */
+  --color-menu-background-color-menu: #f0f9ff; /* Fundo do menu (azul bem clarinho) */
+  --color-menu-background-color-sub-items: #f0f9ff; /* Fundo dos subitens (azul bem clarinho) */
+  
+  --color-menu-color-menu-sub-item-text: #0369a1; /* Cor do texto do subitem */
+  --color-menu-color-menu-sub-item-selected: #0c4a6e; /* Cor do texto do subitem selecionado */
+  
+  --color-menu-border-color-menu-item-selected: #0284c7; /* Cor da barra vertical à esquerda do item selecionado */
+  --color-menu-border-left-item: #0284c7; /* Força a barra de seleção a usar a cor correta */
+}
+
+/* Remove as linhas divisórias horizontais do menu lateral (bordas superior e inferior) */
+.po-menu,
+.po-menu * {
+  border-top-width: 0px !important;
+  border-bottom-width: 0px !important;
+  border-top-style: none !important;
+  border-bottom-style: none !important;
+}
+
+/* Aumenta a fonte dos itens principais do menu (15px * 1.1 = 16.5px) */
+.po-menu .po-menu-item-wrapper,
+.po-menu .po-menu-item,
+.po-menu .po-menu-item-link {
+  font-size: 16.5px !important;
+}
+
+/* Aumenta a fonte do submenu mantendo as proporções (13px * 1.1 = 14.3px) */
+.po-menu .po-menu-sub-items .po-menu-item-link,
+.po-menu .po-menu-sub-items span,
+.po-menu .po-menu-sub-items po-icon,
+.po-menu .po-menu-sub-items .po-menu-item {
+  font-size: 14.3px !important;
+}
+
+/* Força o fundo azul clarinho no menu lateral e remove fundos cinzas */
+.po-menu,
+.po-menu-container,
+.po-menu-inner,
+.po-menu-nav,
+.po-menu-list {
+  background-color: #f0f9ff !important;
+}
+
+.po-menu .po-menu-sub-items,
+.po-menu .po-menu-item-wrapper {
+  background-color: transparent !important;
+}
+
+/* Força a cor azul escuro no texto e ícones dos subitens do menu */
+.po-menu .po-menu-sub-items .po-menu-item-link,
+.po-menu .po-menu-sub-items span,
+.po-menu .po-menu-sub-items po-icon,
+.po-menu .po-menu-sub-items .po-menu-item {
+  color: #0369a1 !important;
+}
+
+/* Garante o destaque do subitem selecionado */
+.po-menu .po-menu-sub-items .po-menu-item-selected,
+.po-menu .po-menu-sub-items .po-menu-item-link-selected,
+.po-menu .po-menu-sub-items .po-menu-item-selected * {
+  color: #0c4a6e !important;
+  font-weight: bold !important;
+}

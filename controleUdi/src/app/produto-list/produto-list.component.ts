@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { ProdutoListService } from './produto-list.service';
+import { ProdutoListService } from '../a_services/produto-list.service';
 import { ProdutoModel } from '../model/produto/produtoModel';
+import { PoPageAction } from '@po-ui/ng-components';
 
 @Component({
     selector: 'app-produto-list',
@@ -12,6 +13,10 @@ export class ProdutoListComponent implements OnInit {
     produtosFiltrados: ProdutoModel[] = [];
     produtosPaginados: ProdutoModel[] = []; // Lista exibida na tela atual
     isLoading = false;
+
+    public readonly pageActions: Array<PoPageAction> = [
+        { label: 'Exportar Excel', action: this.exportToExcel.bind(this), icon: 'po-icon-download' }
+    ];
     
     searchTerm: string = '';
     filterUdi: string = 'ALL';
@@ -192,5 +197,41 @@ export class ProdutoListComponent implements OnInit {
                 console.error('Erro ao trocar obrigatoriedade UDI:', err);
             }
         });
+    }
+
+    exportToExcel() {
+        if (!this.produtos || this.produtos.length === 0) {
+            return;
+        }
+
+        const headers = this.colunas.map(col => col.label).join(';');
+
+        const rows = this.produtos.map(item => {
+            return this.colunas.map(col => {
+                let val = item[col.property];
+                if (val === null || val === undefined) {
+                    val = '';
+                } else {
+                    val = String(val).replace(/"/g, '""');
+                    if (val.includes(';') || val.includes('\n') || val.includes('\r') || val.includes('"')) {
+                        val = `"${val}"`;
+                    }
+                }
+                return val;
+            }).join(';');
+        });
+
+        const csvContent = '\uFEFF' + [headers, ...rows].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'produtos.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
     }
 }

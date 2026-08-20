@@ -80,15 +80,18 @@
     }
   </div>
 
-  <po-table
-    [p-columns]="columns"
-    [p-items]="fornecedoresPaginados"
-    [p-loading]="isLoading()"
-    [p-sort]="true"
-    p-striped="true"
-    p-hide-columns-manager="true"
-  >
-  </po-table>
+  <div class="table-responsive-container">
+    <po-table
+      [p-columns]="columns"
+      [p-items]="fornecedoresPaginados"
+      [p-loading]="isLoading()"
+      [p-sort]="true"
+      (p-sort-by)="onSort($event)"
+      p-striped="true"
+      p-hide-columns-manager="true"
+    >
+    </po-table>
+  </div>
 
   <!-- Rodapé de Navegação -->
   <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">

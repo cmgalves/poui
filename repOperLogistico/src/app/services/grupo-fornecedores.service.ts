@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { GrupoFornecedores, GrupoFornecedoresResponse } from '../model/grupo-fornecedores.interface';
+import { configGeral } from '../b_config/configGeral';
 
 @Injectable({
   providedIn: 'root',
@@ -35,12 +36,21 @@ export class GrupoFornecedoresService {
     }
   }
 
-  private readonly apiUrl = 'http://172.30.7.11:8090/rest/reposicoes/group';
+  private readonly apiUrl = `${configGeral.apiUrl}group`;
 
   private readonly headers = new HttpHeaders({
     'Authorization': 'Basic d2ViLmFwaTpueDIwMjZAI0FwaU5leG9z',
     'Content-Type': 'application/json'
   });
+
+  private fixUtf8Encoding(text: string): string {
+    if (!text) return '';
+    try {
+      return decodeURIComponent(escape(text));
+    } catch (e) {
+      return text;
+    }
+  }
 
   getGrupoFornecedores(): Observable<any> {
     const options: any = this.getRequestOptions();
@@ -49,7 +59,29 @@ export class GrupoFornecedoresService {
       map((res: any) => {
         const decoder = new TextDecoder('utf-8');
         const text = decoder.decode(res);
-        return this.parseInvalidJson(text);
+        const parsed = this.parseInvalidJson(text);
+
+        const fixItem = (item: any) => {
+          if (!item) return item;
+          const fixed = { ...item };
+          if (typeof fixed.name === 'string') {
+            fixed.name = this.fixUtf8Encoding(fixed.name);
+          }
+          if (typeof fixed.description === 'string') {
+            fixed.description = this.fixUtf8Encoding(fixed.description);
+          }
+          return fixed;
+        };
+
+        if (parsed && Array.isArray(parsed.data)) {
+          parsed.data = parsed.data.map(fixItem);
+        } else if (parsed && Array.isArray(parsed.items)) {
+          parsed.items = parsed.items.map(fixItem);
+        } else if (Array.isArray(parsed)) {
+          return parsed.map(fixItem);
+        }
+
+        return parsed;
       })
     );
   }
@@ -65,20 +97,37 @@ export class GrupoFornecedoresService {
       map((res: any) => {
         const decoder = new TextDecoder('utf-8');
         const text = decoder.decode(res);
-        return this.parseInvalidJson(text);
+        const parsed = this.parseInvalidJson(text);
+        if (parsed) {
+          if (typeof parsed.name === 'string') {
+            parsed.name = this.fixUtf8Encoding(parsed.name);
+          }
+          if (typeof parsed.description === 'string') {
+            parsed.description = this.fixUtf8Encoding(parsed.description);
+          }
+        }
+        return parsed;
       })
     );
   }
 
-  create(grupo: GrupoFornecedores): Observable<GrupoFornecedores> {
-    return this.http.post<GrupoFornecedores>(this.apiUrl, grupo, { headers: this.headers });
+  create(grupo: GrupoFornecedores): Observable<any> {
+    const body = {
+      code: grupo.code,
+      description: grupo.name
+    };
+    return this.http.post<any>(`${this.apiUrl}/create`, body, { headers: this.headers });
   }
 
-  update(id: string, grupo: GrupoFornecedores): Observable<GrupoFornecedores> {
-    return this.http.put<GrupoFornecedores>(`${this.apiUrl}/${id}`, grupo, { headers: this.headers });
+  update(id: string, grupo: GrupoFornecedores): Observable<any> {
+    const body = {
+      code: grupo.code,
+      description: grupo.name
+    };
+    return this.http.put<any>(`${this.apiUrl}/update`, body, { headers: this.headers });
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`, { headers: this.headers });
+    return this.http.delete<void>(`${this.apiUrl}/delete/${id}`, { headers: this.headers });
   }
 }

@@ -1,0 +1,38 @@
+<po-page-default p-title="Home">
+
+  <div class="welcome-container">
+    <div class="welcome-header">
+      <h2>Olá, {{ currentUser().displayName }}! Boas-vindas à sua nova central de Reposição do Operador Logístico. 🚀</h2>
+    </div>
+    <div class="welcome-body">
+      <p>Este é o seu ponto de partida para transformar dados em decisões inteligentes. Por enquanto, estamos estruturando a base de tudo na nossa engrenagem: a organização dos seus Fornecedores e Grupos.</p>
+      
+      <div class="coming-soon-badge">
+        <span class="badge-title">O que vem por aí</span>
+        <p>Em breve, você terá em mãos o nosso potente motor de cálculo de CMV para OL e uma área completa de relatórios gerenciais para acompanhar cada número de perto.</p>
+      </div>
+      
+      <p class="cta-text">Vamos começar configurando a casa? Escolha um dos cards abaixo!</p>
+    </div>
+  </div>
+
+  <div class="navigation-cards po-row">
+    @for (card of navigationCards; track card.link) {
+    <div class="po-sm-12 po-md-4 nav-card-col">
+      <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+        <div class="nav-card-icon">
+          <span [class]="card.icon"></span>
+        </div>
+        <div class="nav-card-content">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+        </div>
+        <div class="nav-card-arrow">
+          <span class="po-icon po-icon-arrow-right"></span>
+        </div>
+      </a>
+    </div>
+    }
+  </div>
+
+</po-page-default>

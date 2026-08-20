@@ -1,0 +1,206 @@
+/* Estilos da Seção de Boas-vindas */
+.welcome-container {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 16px;
+  padding: 32px;
+  margin-top: 16px;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.015);
+  max-width: 900px;
+}
+
+.welcome-header h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 16px 0;
+  letter-spacing: -0.02em;
+}
+
+.welcome-body p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #475569;
+  margin: 0 0 20px 0;
+}
+
+.coming-soon-badge {
+  background: rgba(12, 108, 148, 0.04);
+  border-left: 4px solid #0c6c94;
+  border-radius: 4px 12px 12px 4px;
+  padding: 16px 20px;
+  margin: 24px 0;
+}
+
+.badge-title {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0c6c94;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.coming-soon-badge p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #334155;
+  margin: 0;
+}
+
+.cta-text {
+  font-weight: 600;
+  color: #0c6c94 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Estilos modernos e de ricas estéticas para os cards de navegação da home */
+
+.navigation-cards {
+  margin-top: 24px;
+}
+
+.nav-card-col {
+  margin-bottom: 20px;
+}
+
+/* Link Card Base */
+.nav-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 12px;
+  text-decoration: none;
+  background: #ffffff;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
+              box-shadow 0.3s ease, 
+              border-color 0.3s ease,
+              background-color 0.3s ease;
+  cursor: pointer;
+}
+
+/* Efeito de Hover Geral */
+.nav-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Conteúdo central do Card */
+.nav-card-content {
+  flex: 1;
+}
+
+.nav-card-content h3 {
+  margin: 0 0 6px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1e293b;
+  transition: color 0.2s ease;
+}
+
+.nav-card-content p {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* Círculo do Ícone */
+.nav-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  font-size: 26px;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.nav-card:hover .nav-card-icon {
+  transform: scale(1.08);
+}
+
+/* Seta Lateral com Micro-animação */
+.nav-card-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 16px;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s ease;
+}
+
+.nav-card:hover .nav-card-arrow {
+  background: #f1f5f9;
+  color: #1e293b;
+  transform: translateX(4px);
+}
+
+/* --- Paleta de Cores Premium (Blue) --- */
+.nav-card-blue {
+  border: 1px solid rgba(12, 108, 148, 0.12);
+  background: linear-gradient(135deg, #ffffff 0%, #f4f9fc 100%);
+}
+
+.nav-card-blue:hover {
+  border-color: rgba(12, 108, 148, 0.4);
+  background: linear-gradient(135deg, #ffffff 0%, #eef7fc 100%);
+}
+
+.nav-card-blue .nav-card-icon {
+  background-color: rgba(12, 108, 148, 0.08);
+  color: #0c6c94;
+}
+
+.nav-card-blue:hover .nav-card-icon {
+  background-color: rgba(12, 108, 148, 0.15);
+}
+
+/* --- Paleta de Cores Premium (Green) --- */
+.nav-card-green {
+  border: 1px solid rgba(16, 124, 65, 0.12);
+  background: linear-gradient(135deg, #ffffff 0%, #f3faf5 100%);
+}
+
+.nav-card-green:hover {
+  border-color: rgba(16, 124, 65, 0.4);
+  background: linear-gradient(135deg, #ffffff 0%, #e8f7ed 100%);
+}
+
+.nav-card-green .nav-card-icon {
+  background-color: rgba(16, 124, 65, 0.08);
+  color: #107c41;
+}
+
+.nav-card-green:hover .nav-card-icon {
+  background-color: rgba(16, 124, 65, 0.15);
+}
+
+/* --- Paleta de Cores Premium (Purple) --- */
+.nav-card-purple {
+  border: 1px solid rgba(112, 48, 160, 0.12);
+  background: linear-gradient(135deg, #ffffff 0%, #f8f3fc 100%);
+}
+
+.nav-card-purple:hover {
+  border-color: rgba(112, 48, 160, 0.4);
+  background: linear-gradient(135deg, #ffffff 0%, #f1e7fa 100%);
+}
+
+.nav-card-purple .nav-card-icon {
+  background-color: rgba(112, 48, 160, 0.08);
+  color: #7030a0;
+}
+
+.nav-card-purple:hover .nav-card-icon {
+  background-color: rgba(112, 48, 160, 0.15);
+}

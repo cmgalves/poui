@@ -1,7 +1,9 @@
-import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { PoPageModule, PoWidgetModule } from '@po-ui/ng-components';
+import { resolveApiUrl } from '../b_config/configGeral';
+import { CurrentUserService } from '../a_services/current-user.service';
 
 interface Produto {
   B1_COD: string;
@@ -24,11 +26,14 @@ interface ProdutoMockResponse {
 export class DashboardComponent implements OnInit {
   private router = inject(Router);
   private http = inject(HttpClient);
+  private currentUserService = inject(CurrentUserService);
 
   public totalProdutos = signal<number>(0);
   public ativos = signal<number>(0);
   public bloqueados = signal<number>(0);
   public isLoading = signal<boolean>(true);
+  
+  public userDisplayName = computed(() => this.currentUserService.user().displayName);
 
   public navigateToProducts(): void {
     this.router.navigate(['/produto']);
@@ -39,7 +44,8 @@ export class DashboardComponent implements OnInit {
       'Authorization': 'Basic ' + btoa('WEB.API:api2026@#ElfaPack')
     });
 
-    this.http.get('https://descarpack144406.protheus.cloudtotvs.com.br:3557/rest/DPAPIR14/fatmanual/listarProdutos', {
+    const url = resolveApiUrl('DPAPIR14/fatmanual/listarProdutos');
+    this.http.get(url, {
       headers,
       responseType: 'arraybuffer'
     }).subscribe({

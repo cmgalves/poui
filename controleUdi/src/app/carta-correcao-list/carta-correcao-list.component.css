@@ -1,0 +1,86 @@
+/* Container de rolagem horizontal */
+::ng-deep .po-table-container {
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    overflow-x: auto !important;
+}
+
+/* Evita quebras de linha e truncamento nas células e cabeçalho da tabela */
+::ng-deep .po-table th,
+::ng-deep .po-table td,
+::ng-deep .po-table-cell-ellipsis,
+::ng-deep .po-table-column-title {
+    white-space: nowrap !important;
+    text-overflow: clip !important;
+    overflow: visible !important;
+    font-size: 14px !important;
+}
+
+/* Força a tabela a ocupar 100% da largura horizontal */
+::ng-deep .po-table {
+    width: 100% !important;
+    min-width: 100% !important;
+    table-layout: auto !important;
+}
+
+/* Remove sublinhado ou decorações de links */
+::ng-deep .po-table-row td a {
+    text-decoration: none !important;
+}
+
+/* Aumenta a largura da modal XL */
+::ng-deep .po-modal-xl {
+    width: 95% !important;
+    max-width: 95% !important;
+}
+
+/* Garante que o corpo do modal ocupe toda a largura disponível */
+::ng-deep .po-modal-body {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Container do grupo de input com botão integrado */
+.search-input-group {
+    display: flex;
+    align-items: flex-end;
+}
+
+.search-input-group po-input {
+    flex: 1;
+}
+
+/* Remove borda direita e arredondamento do input para mesclar com o botão */
+::ng-deep .search-input-group .po-input {
+    border-top-right-radius: 0px !important;
+    border-bottom-right-radius: 0px !important;
+    border-right: none !important;
+}
+
+/* Botão de busca integrado na borda direita do input */
+.search-btn {
+    height: 40px; /* altura exata da caixa de texto do po-input */
+    border: 1px solid #c5c6c7;
+    background-color: #f8f9fa;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-bottom: 8px; /* alinha verticalmente com a base da caixa do po-input */
+    transition: background-color 0.2s, border-color 0.2s;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.search-btn:hover {
+    background-color: #e4e6e8;
+    border-color: #0284c7;
+}
+
+.search-btn span {
+    font-size: 18px;
+    color: #0284c7;
+}

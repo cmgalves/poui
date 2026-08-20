@@ -70,3 +70,44 @@
   font-weight: 700;
   letter-spacing: 0.5px;
 }
+
+.menu-header-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.menu-header-container.collapsed {
+  align-items: center;
+  padding: 12px 0;
+}
+
+.menu-logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 4px auto;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+}
+
+.menu-logo-container:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+
+.menu-logo-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}

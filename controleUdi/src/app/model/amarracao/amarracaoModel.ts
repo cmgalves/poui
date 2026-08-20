@@ -5,8 +5,7 @@ export interface AmarracaoModel {
     NOMEFOR: string;
     A5_PRODUTO: string;
     DESCRICAO: string;
-    A5_XCODUDI: string;
-    A5_XUDI: string;
+    A5_XUDILIB: string;
     A5_FABR: string;
     A5_FALOJA: string;
     NOMEFAB: string;

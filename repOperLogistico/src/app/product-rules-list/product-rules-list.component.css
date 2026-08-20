@@ -1,0 +1,19 @@
+/* Estilos específicos para a listagem de Regras de Produtos x Clientes */
+
+.po-row {
+  margin-bottom: 8px;
+}
+
+po-table {
+  margin-top: 16px;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}

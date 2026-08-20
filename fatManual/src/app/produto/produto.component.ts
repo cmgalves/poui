@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } 
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { PoPageModule, PoTableModule, PoTableColumn, PoTableColumnSortType, PoTableColumnSort, PoFieldModule, PoButtonModule, PoNotificationService } from '@po-ui/ng-components';
 import { FormsModule } from '@angular/forms';
+import { resolveApiUrl } from '../b_config/configGeral';
 
 interface Produto {
   B1_COD: string;
@@ -155,7 +156,9 @@ export class ProdutoComponent implements OnInit {
       B1_XFATAUT: newValue
     };
 
-    this.http.put('https://descarpack144406.protheus.cloudtotvs.com.br:3557/rest/DPAPIR14/fatmanual/atualizaFaturamento', body, {
+    const url = resolveApiUrl('DPAPIR14/fatmanual/atualizaFaturamento');
+    console.log('Enviando requisição para:', url, 'com body:', body);
+    this.http.put(url, body, {
       headers
     }).subscribe({
       next: (response: any) => {
@@ -187,7 +190,9 @@ export class ProdutoComponent implements OnInit {
       'Authorization': 'Basic ' + btoa('WEB.API:api2026@#ElfaPack')
     });
 
-    this.http.get('https://descarpack144406.protheus.cloudtotvs.com.br:3557/rest/DPAPIR14/fatmanual/listarProdutos', {
+    const url = resolveApiUrl('DPAPIR14/fatmanual/listarProdutos');
+    console.log('Enviando requisição para:', url, 'com body:');
+    this.http.get(url, {
       headers,
       responseType: 'arraybuffer'
     }).subscribe({

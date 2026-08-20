@@ -1,0 +1,76 @@
+<po-page-default p-title="Usuários Protheus" [p-breadcrumb]="breadcrumb">
+  
+  <!-- Painel Superior de Pesquisa e Filtros -->
+  <div class="po-row" style="align-items: flex-end; margin-bottom: 16px;">
+    <div class="po-sm-12 po-md-12 po-lg-12">
+      <po-input
+        p-label="Pesquisa Rápida"
+        p-placeholder="Pesquise por Código, Nome, E-mail ou Departamento..."
+        [ngModel]="searchFilter()"
+        (ngModelChange)="onFilterChange($event)"
+        p-icon="an an-magnifying-glass">
+      </po-input>
+    </div>
+  </div>
+
+  <!-- Indicador de acessibilidade para leitores de tela -->
+  <div class="sr-only" aria-live="polite">
+    {{ accessibilityMessage() }}
+  </div>
+
+  <!-- Tabela Reativa de Usuários -->
+  @if (isLoading()) {
+    <po-loading p-text="Carregando usuários do Protheus..."></po-loading>
+  } @else if (errorMessage()) {
+    <div class="error-container">
+      <span class="an an-warning error-icon"></span>
+      <p class="error-text">{{ errorMessage() }}</p>
+      <po-button p-label="Tentar novamente" (p-click)="loadUsuarios()"></po-button>
+    </div>
+  } @else {
+    <div class="table-container">
+      <!-- Título/Contador Premium Auxiliar -->
+      <!-- <div class="table-header-info">
+        <span class="an an-users header-info-icon"></span>
+        <span class="header-info-text">
+          Exibindo página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong> — <strong>{{ filteredRegistros().length }}</strong> de <strong>{{ registros().length }}</strong> usuários cadastrados
+        </span>
+      </div> -->
+
+      <po-table
+        [p-columns]="columns"
+        [p-items]="paginatedRegistros()"
+        [p-striped]="true"
+        [p-show-more-disabled]="true"
+        p-hide-columns-manager="true"
+        [p-height]="370">
+      </po-table>
+
+      <!-- Controle de Paginação Premium -->
+      @if (totalPages() > 1) {
+        <div class="po-row pagination-container">
+          <div class="po-md-12 pagination-content">
+            <po-button
+              p-icon="an an-caret-left"
+              p-label="Anterior"
+              [p-disabled]="currentPage() === 1"
+              (p-click)="prevPage()">
+            </po-button>
+            
+            <span class="pagination-info" aria-live="polite">
+              Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong>
+            </span>
+            
+            <po-button
+              p-icon="an an-caret-right"
+              p-label="Próxima"
+              [p-disabled]="currentPage() === totalPages()"
+              (p-click)="nextPage()">
+            </po-button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</po-page-default>

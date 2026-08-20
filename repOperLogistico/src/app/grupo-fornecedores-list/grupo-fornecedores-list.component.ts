@@ -81,14 +81,14 @@ export class GrupoFornecedoresListComponent implements OnInit {
 
   readonly breadcrumb: PoBreadcrumb = {
     items: [
-      { label: 'Dashboard', link: '/dashboard' },
+      { label: 'Home', link: '/home' },
       { label: 'Grupo de Fornecedores' }
     ]
   };
 
   readonly pageActions: Array<PoPageAction> = [
     { label: 'Novo Grupo', action: () => this.openNew(), icon: 'po-icon-plus' },
-    { label: 'Voltar', action: () => this.router.navigate(['/dashboard']), icon: 'po-icon-arrow-left' }
+    { label: 'Voltar', action: () => this.router.navigate(['/home']), icon: 'po-icon-arrow-left' }
   ];
 
   readonly columns: Array<PoTableColumn> = [

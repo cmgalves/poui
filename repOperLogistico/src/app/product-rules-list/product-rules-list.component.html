@@ -1,0 +1,140 @@
+<po-page-default
+  p-title="Regras de Produtos x Clientes"
+  [p-actions]="pageActions"
+  [p-breadcrumb]="breadcrumb"
+>
+
+  <div class="po-row po-mb-2">
+    <po-input
+      class="po-md-12"
+      name="search"
+      p-label="Pesquisa"
+      p-icon="po-icon-search"
+      p-placeholder="Pesquisar por filial, produto, CNPJ ou grupo de fornecedor..."
+      [(ngModel)]="searchTerm"
+      (p-change-model)="onSearch()">
+    </po-input>
+  </div>
+
+  <po-table
+    [p-columns]="columns"
+    [p-items]="productRulesPaginados()"
+    [p-loading]="isLoading()"
+    [p-actions]="tableActions"
+    (p-sort)="onSort($event)"
+    p-striped="true"
+    p-hide-columns-manager="true"
+  >
+  </po-table>
+
+  <!-- Rodapé de Navegação / Paginação -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+        Mostrando {{ filteredItems().length > 0 ? ((currentPage() - 1) * pageSize) + 1 : 0 }} 
+        até {{ (currentPage() * pageSize) > filteredItems().length ? filteredItems().length : (currentPage() * pageSize) }} 
+        de {{ filteredItems().length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <po-button p-label="Anterior" [p-disabled]="currentPage() === 1" (p-click)="prevPage()" p-icon="po-icon-arrow-left"></po-button>
+        <span style="font-weight: bold; font-size: 16px;">Página {{ currentPage() }} de {{ totalPages() }}</span>
+        <po-button p-label="Próxima" [p-disabled]="currentPage() === totalPages()" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+
+</po-page-default>
+
+<po-modal
+  #ruleModal
+  p-size="md"
+  [p-title]="modalTitle()"
+  [p-primary-action]="primaryAction"
+  [p-secondary-action]="secondaryAction"
+>
+  <form [formGroup]="productRuleForm">
+    <div class="po-row">
+      <po-combo
+        class="po-md-6"
+        name="branch"
+        p-label="Filial"
+        p-placeholder="Selecione a filial"
+        formControlName="branch"
+        [p-filter-service]="branchComboService"
+        p-field-value="value"
+        p-field-label="label"
+        [p-required]="true"
+      ></po-combo>
+      
+      <po-combo
+        class="po-md-6"
+        name="supplierGroupCode"
+        p-label="Grupo de Fornecedor"
+        p-placeholder="Selecione o grupo"
+        formControlName="supplierGroupCode"
+        [p-filter-service]="groupComboService"
+        p-field-value="value"
+        p-field-label="label"
+        [p-required]="true"
+      ></po-combo>
+    </div>
+
+    <div class="po-row po-mt-2">
+      <po-lookup
+        class="po-md-6"
+        name="product"
+        p-label="Produto"
+        p-placeholder="Selecione o produto"
+        formControlName="product"
+        [p-filter-service]="productLookupService"
+        [p-columns]="productLookupColumns"
+        p-field-value="value"
+        p-field-label="label"
+        [p-hide-columns-manager]="true"
+        [p-required]="true"
+        p-page-size="30"
+      ></po-lookup>
+
+      <po-lookup
+        class="po-md-6"
+        name="cnpj"
+        p-label="CNPJ do Cliente"
+        p-placeholder="Selecione o cliente"
+        formControlName="cnpj"
+        [p-filter-service]="cnpjLookupService"
+        [p-columns]="cnpjLookupColumns"
+        p-field-value="value"
+        p-field-label="label"
+        [p-hide-columns-manager]="true"
+        [p-required]="true"
+        p-page-size="30"
+      ></po-lookup>
+    </div>
+
+    <div class="po-row po-mt-2">
+      <po-decimal
+        class="po-md-6"
+        name="operationPercentage"
+        p-label="Operação Logística (%)"
+        p-placeholder="0.00"
+        formControlName="operationPercentage"
+        [p-decimals-length]="2"
+        [p-min]="0"
+        p-required
+      ></po-decimal>
+
+      <po-decimal
+        class="po-md-6"
+        name="customerDiscount"
+        p-label="Desconto do Cliente (%)"
+        p-placeholder="0.00"
+        formControlName="customerDiscount"
+        [p-decimals-length]="2"
+        [p-min]="0"
+        p-required
+      ></po-decimal>
+    </div>
+  </form>
+</po-modal>
+
+@if (isLoading()) {
+  <po-loading-overlay p-text="Carregando regras de produtos x clientes..."></po-loading-overlay>
+}

@@ -1,0 +1,198 @@
+<po-page-default p-title="Carta de Correção" [p-actions]="pageActions">
+
+  <div class="po-row po-mb-2">
+    <po-input class="po-md-12" name="search" p-label="Pesquisa" p-icon="po-icon-search"
+      p-placeholder="Pesquisar por qualquer coluna..." [(ngModel)]="searchTerm" (p-change-model)="onSearch()">
+    </po-input>
+  </div>
+
+  <po-table [p-columns]="colunas" [p-items]="cartasPaginadas" [p-actions]="acoesTabela" [p-sort]="true"
+    [p-loading]="isLoading">
+  </po-table>
+
+  <!-- Rodapé de Navegação -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+      Mostrando {{ cartasFiltradas.length > 0 ? ((currentPage - 1) * pageSize) + 1 : 0 }}
+      até {{ (currentPage * pageSize) > cartasFiltradas.length ? cartasFiltradas.length : (currentPage * pageSize) }}
+      de {{ cartasFiltradas.length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <po-button p-label="Anterior" [p-disabled]="currentPage === 1" (p-click)="prevPage()"
+        p-icon="po-icon-arrow-left"></po-button>
+      <span style="font-weight: bold; font-size: 16px;">Página {{ currentPage }} de {{ totalPages }}</span>
+      <po-button p-label="Próxima" [p-disabled]="currentPage === totalPages" (p-click)="nextPage()"></po-button>
+    </div>
+  </div>
+</po-page-default>
+
+<!-- Modal de Cadastro (Inclusão / Alteração) -->
+<po-modal #modalCadastro [p-title]="isEditMode ? 'Alterar Carta de Correção' : 'Incluir Carta de Correção'"
+  [p-primary-action]="modalConfirmAction" [p-secondary-action]="modalCancelAction">
+
+  <form #formCadastro="ngForm">
+    <div class="po-row">
+      <po-input class="po-md-1" name="ZCC_FILIAL" p-label="Filial" p-required [p-maxlength]="2" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_FILIAL">
+      </po-input>
+
+      <po-input class="po-md-2" name="ZCC_CLIENT" p-label="Cliente" p-required [p-maxlength]="6" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_CLIENT">
+      </po-input>
+
+      <po-input class="po-md-1" name="ZCC_LOJA" p-label="Loja" p-required [p-maxlength]="2" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_LOJA">
+      </po-input>
+
+      <po-input class="po-md-3" name="ZCC_DOC" p-label="Nota" p-required [p-maxlength]="9" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_DOC">
+      </po-input>
+
+      <po-input class="po-md-1" name="ZCC_SERIE" p-label="Série" p-required [p-maxlength]="3" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_SERIE">
+      </po-input>
+
+      <po-datepicker class="po-md-4" name="ZCC_EMISSA" p-label="Emissão" [p-disabled]=" 'true'" p-required
+        [(ngModel)]="formCarta.ZCC_EMISSA">
+      </po-datepicker>
+
+    </div>
+
+    <div class="po-row">
+      <po-input class="po-md-1" name="ZCC_ITEM" p-label="Item" [p-maxlength]="2" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_ITEM">
+      </po-input>
+
+      <po-input class="po-md-2" name="ZCC_COD" p-label="Cód. Prod *" p-required [p-maxlength]="15" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_COD">
+      </po-input>
+
+      <po-input class="po-md-2" name="ZCC_QUANT" p-label="Quantidade" [p-maxlength]="10"
+        [p-disabled]="isEditMode ? 'true' : 'false'" [(ngModel)]="formCarta.ZCC_QUANT"
+        (p-change-model)="onQuantidadeChange()">
+      </po-input>
+
+      <div *ngIf="!isEditMode" class="po-md-3 search-input-group">
+        <po-input name="ZCC_LOTECT" p-label="Lote *" p-required [p-disabled]="'true'"
+          [(ngModel)]="formCarta.ZCC_LOTECT">
+        </po-input>
+        <button class="search-btn" (click)="abrirSelecaoLotes()" title="Selecionar Lote de Troca">
+          <span class="po-icon po-icon-search"></span>
+        </button>
+      </div>
+
+      <po-input *ngIf="isEditMode" class="po-md-3" name="ZCC_LOTECT" p-label="Lote" [p-maxlength]="10"
+        [p-disabled]="'true'" [(ngModel)]="formCarta.ZCC_LOTECT">
+      </po-input>
+
+      <po-datepicker class="po-md-4" name="ZCC_DTVALI" p-label="Validade" [p-disabled]=" 'true'"
+        [(ngModel)]="formCarta.ZCC_DTVALI">
+      </po-datepicker>
+
+    </div>
+
+    <div class="po-row">
+      <po-input class="po-md-1" name="ZCC_LOCAL" p-label="Arm" p-required [p-maxlength]="2" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_LOCAL">
+      </po-input>
+
+      <po-input class="po-md-3" name="ZCC_PEDIDO" p-label="Pedido *" p-required [p-maxlength]="6" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_PEDIDO">
+      </po-input>
+
+      <po-input class="po-md-2" name="ZCC_ITEMPV" p-label="Item PV" [p-maxlength]="2" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_ITEMPV">
+      </po-input>
+
+      <po-input class="po-md-5" name="ZCC_TRANSP" p-label="Transportadora" [p-maxlength]="6" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_TRANSP">
+      </po-input>
+    </div>
+
+    <div class="po-row">
+
+      <po-input class="po-md-3" name="ZCC_USER" p-label="Usuário" [p-maxlength]="6" [p-disabled]="'true'"
+        [(ngModel)]="formCarta.ZCC_USER">
+      </po-input>
+
+      <po-combo class="po-md-3" name="ZCC_CODMOT" p-label="Cód. Motivo" [p-options]="motivosOptions"
+        [ngModel]="formCarta.ZCC_CODMOT" (ngModelChange)="formCarta.ZCC_CODMOT = $event"
+        (p-change)="onMotivoChange($event)">
+      </po-combo>
+
+      <po-input class="po-md-6" name="ZCC_MOTCCE" p-label="Motivo CCe" [p-maxlength]="40"
+        [(ngModel)]="formCarta.ZCC_MOTCCE">
+      </po-input>
+    </div>
+
+    <div class="po-row">
+      <po-textarea class="po-md-11" name="ZCC_MSGCCE" p-label="Mensagem CCe" [p-rows]="4"
+        [(ngModel)]="formCarta.ZCC_MSGCCE">
+      </po-textarea>
+    </div>
+  </form>
+</po-modal>
+
+<!-- Modal de Seleção de Nota Fiscal -->
+<po-modal #modalNotas p-title="Selecionar Nota Fiscal" p-size="xl" [p-secondary-action]="modalNotasCancelAction">
+
+  <div class="po-row po-mb-2">
+    <po-input class="po-md-12" name="searchNota" p-label="Pesquisar Nota" p-icon="po-icon-search"
+      p-placeholder="Pesquisar por documento, produto, cliente..." [(ngModel)]="searchNotaTerm"
+      (p-change-model)="onSearchNota()">
+    </po-input>
+  </div>
+
+  <po-table [p-columns]="colunasNotas" [p-items]="notasPaginadas" [p-actions]="acoesNotas" [p-sort]="true"
+    [p-loading]="isNotasLoading">
+  </po-table>
+
+  <!-- Rodapé de Navegação para Notas Fiscais -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+      Mostrando {{ notasFiltradas.length > 0 ? ((currentNotaPage - 1) * notaPageSize) + 1 : 0 }}
+      até {{ (currentNotaPage * notaPageSize) > notasFiltradas.length ? notasFiltradas.length : (currentNotaPage *
+      notaPageSize) }}
+      de {{ notasFiltradas.length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <po-button p-label="Anterior" [p-disabled]="currentNotaPage === 1" (p-click)="prevNotaPage()"
+        p-icon="po-icon-arrow-left"></po-button>
+      <span style="font-weight: bold; font-size: 16px;">Página {{ currentNotaPage }} de {{ totalNotaPages }}</span>
+      <po-button p-label="Próxima" [p-disabled]="currentNotaPage === totalNotaPages"
+        (p-click)="nextNotaPage()"></po-button>
+    </div>
+  </div>
+</po-modal>
+
+<!-- Modal de Seleção de Lote -->
+<po-modal #modalLotes p-title="Selecionar Lote de Troca" p-size="xl" [p-secondary-action]="modalLotesCancelAction">
+
+  <div class="po-row po-mb-2">
+    <po-input class="po-md-12" name="searchLote" p-label="Pesquisar Lote" p-icon="po-icon-search"
+      p-placeholder="Pesquisar por lote, fornecedor, fabricante..." [(ngModel)]="searchLoteTerm"
+      (p-change-model)="onSearchLote()">
+    </po-input>
+  </div>
+
+  <po-table [p-columns]="colunasLotes" [p-items]="lotesPaginados" [p-actions]="acoesLotes" [p-sort]="true"
+    [p-hide-columns-manager]="true">
+  </po-table>
+
+  <!-- Rodapé de Navegação para Lotes -->
+  <div class="po-row po-mt-4" style="justify-content: space-between; align-items: center; display: flex;">
+    <div style="font-weight: bold; color: var(--color-neutral-dark-70);">
+      Mostrando {{ lotesFiltrados.length > 0 ? ((currentLotePage - 1) * lotePageSize) + 1 : 0 }}
+      até {{ (currentLotePage * lotePageSize) > lotesFiltrados.length ? lotesFiltrados.length : (currentLotePage *
+      lotePageSize) }}
+      de {{ lotesFiltrados.length }} registros
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <po-button p-label="Anterior" [p-disabled]="currentLotePage === 1" (p-click)="prevLotePage()"
+        p-icon="po-icon-arrow-left"></po-button>
+      <span style="font-weight: bold; font-size: 16px;">Página {{ currentLotePage }} de {{ totalLotePages }}</span>
+      <po-button p-label="Próxima" [p-disabled]="currentLotePage === totalLotePages"
+        (p-click)="nextLotePage()"></po-button>
+    </div>
+  </div>
+</po-modal>

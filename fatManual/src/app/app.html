@@ -1,14 +1,16 @@
 <div class="po-wrapper">
   <po-toolbar p-title="Faturamento"></po-toolbar>
 
-  <po-menu [p-menus]="menus">
+  <po-menu [p-menus]="menus" [p-collapsed]="isMenuCollapsed()">
     <ng-template p-menu-header-template>
-      @if (userName()) {
-        <div class="user-menu-header">
-          <span class="user-menu-label">Usuário</span>
-          <span class="user-menu-name">{{ userName() }}</span>
-        </div>
-      }
+      <div class="menu-header-container" [class.collapsed]="isMenuCollapsed()">
+        @if (userName() && !isMenuCollapsed()) {
+          <div class="user-menu-header">
+            <span class="user-menu-label">Usuário</span>
+            <span class="user-menu-name">{{ userName() }}</span>
+          </div>
+        }
+      </div>
     </ng-template>
   </po-menu>
 

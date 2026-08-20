@@ -1,7 +1,37 @@
 <div class="po-wrapper">
-  <po-toolbar *ngIf="!isLoginPage" p-title="Configurações do Protheus Personalizadas"></po-toolbar>
+  <po-toolbar p-title="Configuração do Protheus"></po-toolbar>
 
-  <po-menu *ngIf="!isLoginPage" [p-menus]="menus"></po-menu>
+  <po-menu [p-menus]="menus" [p-collapsed]="menuCollapsed()">
+    <ng-template p-menu-header-template>
+      <div [style.display]="'flex'" 
+           [style.flex-direction]="menuCollapsed() ? 'column' : 'row'" 
+           [style.align-items]="'center'" 
+           [style.justify-content]="menuCollapsed() ? 'center' : 'space-between'" 
+           [style.padding]="menuCollapsed() ? '16px 8px 8px 8px' : '16px 16px 8px 16px'" 
+           [style.border-bottom]="'1px solid rgba(0,0,0,0.05)'"
+           [style.gap]="'12px'">
+        
+        <!-- Logo e Texto (Se expandido) -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <img src="/logoMenu.png" 
+               alt="ConfigProtheus Logo" 
+               style="width: 200px; height: 112px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);" />
+          @if (!menuCollapsed()) {
+            <span style="font-size: 18px; font-weight: 700; color: #1e293b; letter-spacing: -0.01em;">ConfigProtheus</span>
+          }
+        </div>
+
+        <!-- Botão de Toggle -->
+        <po-button 
+          [p-icon]="menuCollapsed() ? 'po-icon-arrow-right' : 'po-icon-arrow-left'" 
+          p-kind="tertiary" 
+          (p-click)="toggleMenu()"
+          [style.margin-top]="menuCollapsed() ? '4px' : '0'">
+        </po-button>
+
+      </div>
+    </ng-template>
+  </po-menu>
 
   <router-outlet></router-outlet>
 </div>

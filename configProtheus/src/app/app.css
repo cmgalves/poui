@@ -1,0 +1,39 @@
+::ng-deep po-menu .po-menu-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+::ng-deep po-menu .po-menu-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep po-menu .po-menu-outer {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep po-menu .po-menu-inner {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep po-menu .po-menu-nav {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep po-menu .po-menu-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+::ng-deep po-menu .po-menu-list > .po-menu-list-item:last-child {
+  margin-top: auto;
+}

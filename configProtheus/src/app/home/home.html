@@ -1,0 +1,39 @@
+<po-page-default>
+
+  <div class="welcome-container">
+    <div class="welcome-header">
+      <h2>Olá, {{ currentUser().displayName }}! Boas-vindas ao seu Painel de Configuração Protheus. 🚀</h2>
+    </div>
+    <div class="welcome-body">
+      <p>Este é o seu ponto de partida moderno para gerenciamento, auditoria e controle de tabelas e configurações do ecossistema Protheus Cloud.</p>
+      
+      <div class="coming-soon-badge">
+        <span class="badge-title">O que vem por aí</span>
+        <p>Em breve, você terá em mãos um módulo completo de Configurações Globais, gerenciador de conexões com APIs do Protheus e painel de servidores de e-mail.</p>
+      </div>
+      
+      <p class="cta-text">Vamos começar configurando a casa? Escolha um dos cards abaixo!</p>
+      
+    </div>
+  </div>
+
+  <div class="navigation-cards po-row">
+    @for (card of navigationCards; track card.link) {
+    <div class="po-sm-12 po-md-4 nav-card-col">
+      <a [routerLink]="card.link" [class]="'nav-card nav-card-' + card.color">
+        <div class="nav-card-icon">
+          <span [class]="card.icon"></span>
+        </div>
+        <div class="nav-card-content">
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.description }}</p>
+        </div>
+        <div class="nav-card-arrow">
+          <span class="po-icon po-icon-arrow-right"></span>
+        </div>
+      </a>
+    </div>
+    }
+  </div>
+
+</po-page-default>

@@ -1,0 +1,202 @@
+<po-page-default [p-breadcrumb]="breadcrumb">
+  
+  <!-- Container de Busca e Ações Rápidas (Pesquisa: 8, Incluir: 2, Atualizar: 2) -->
+  <div class="po-row search-bar-container" style="align-items: flex-end;">
+    <div class="po-sm-12 po-md-8 po-lg-8">
+      <po-input
+        name="searchFilter"
+        [ngModel]="searchFilter()"
+        p-label="Pesquisa rápida"
+        p-placeholder="Pesquise por Tabela, Chave, Descrição ou Memo..."
+        p-icon="an an-magnifying-glass"
+        p-clean="true"
+        (ngModelChange)="onFilterChange($event)">
+      </po-input>
+    </div>
+    <div class="po-sm-12 po-md-2 po-lg-2" style="margin-bottom: 4px;">
+      <po-button
+        p-icon="an an-plus"
+        p-label="Incluir"
+        p-kind="primary"
+        [style.width]="'100%'"
+        (p-click)="onIncluir()">
+      </po-button>
+    </div>
+    
+  </div>
+
+  <!-- Estado de Carregamento Ativo -->
+  @if (isLoading()) {
+    <div class="loading-container">
+      <po-loading p-text="Buscando registros na Nuvem Protheus..."></po-loading>
+    </div>
+  } @else if (errorMessage()) {
+    <!-- Painel de Erro Amigável -->
+    <div class="po-row">
+      <div class="po-md-12">
+        <po-info
+          p-label="Falha na Comunicação"
+          [p-value]="errorMessage()"
+          p-type="danger">
+        </po-info>
+      </div>
+    </div>
+  } @else {
+    <!-- Tabela Reativa de Registros -->
+    <div class="po-row table-wrapper">
+      <div class="po-md-12">
+        <po-table
+          [p-columns]="columns"
+          [p-items]="paginatedRegistros()"
+          [p-actions]="tableActions"
+          p-container="true"
+          p-striped="true"
+          p-sort="true"
+          p-hide-columns-manager="true"
+          [p-height]="535"
+          (p-sort-by)="onSort($event)">
+        </po-table>
+      </div>
+    </div>
+
+    <!-- Controle de Paginação Premium -->
+    @if (totalPages() > 1) {
+      <div class="po-row pagination-container">
+        <div class="po-md-12 pagination-content">
+          <po-button
+            p-icon="an an-caret-left"
+            p-label="Anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="prevPage()">
+          </po-button>
+          
+          <span class="pagination-info" aria-live="polite">
+            Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong>
+          </span>
+          
+          <po-button
+            p-icon="an an-caret-right"
+            p-label="Próxima"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="nextPage()">
+          </po-button>
+        </div>
+      </div>
+    }
+    
+    <!-- Contador de Linhas e Informações de Acessibilidade -->
+    <div class="po-row summary-footer">
+      <div class="po-md-12">
+        <p class="summary-text" aria-live="polite">
+          Mostrando página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong> — <strong>{{ filteredRegistros().length }}</strong> de <strong>{{ registros().length }}</strong> registros encontrados.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Inclusão e Alteração de Registros -->
+  <po-modal
+    #formModal
+    [p-title]="modalTitle()"
+    [p-primary-action]="salvarAction"
+    [p-secondary-action]="cancelarAction"
+    p-size="large">
+    
+    <form [formGroup]="registroForm" class="po-row">
+      <div class="po-sm-12 po-md-6">
+        <po-input
+          formControlName="ZX5_TABELA"
+          p-label="Tabela *"
+          p-required="true"
+          p-placeholder="Informe a tabela (ex: UFX)">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-6">
+        <po-input
+          formControlName="ZX5_CHAVE"
+          p-label="Chave *"
+          p-required="true"
+          p-placeholder="Informe a chave (ex: 000009)">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-8">
+        <po-input
+          formControlName="ZX5_DESCRI"
+          p-label="Descrição *"
+          p-required="true"
+          p-placeholder="Informe a descrição / endpoint">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-4">
+        <po-input
+          formControlName="ZX5_FILIAL"
+          p-label="Filial"
+          p-placeholder="Informe a filial se houver">
+        </po-input>
+      </div>
+      
+      <!-- Campos Adicionais de Número -->
+      <div class="po-sm-12 po-md-3">
+        <po-decimal
+          formControlName="ZX5_DENUME"
+          p-label="De Número"
+          p-decimals="5"
+          p-placeholder="0.00000">
+        </po-decimal>
+      </div>
+      <div class="po-sm-12 po-md-3">
+        <po-decimal
+          formControlName="ZX5_TENUME"
+          p-label="Até Número"
+          p-decimals="5"
+          p-placeholder="0.00000">
+        </po-decimal>
+      </div>
+      
+      <!-- Campos Adicionais de Texto -->
+      <div class="po-sm-12 po-md-3">
+        <po-input
+          formControlName="ZX5_TRUFAL"
+          p-label="Tru / Fal">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-3">
+        <po-input
+          formControlName="ZX5_DECHAR"
+          p-label="De Char">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-4">
+        <po-input
+          formControlName="ZX5_TECHAR"
+          p-label="Até Char">
+        </po-input>
+      </div>
+      
+      <!-- Campos de Data -->
+      <div class="po-sm-12 po-md-4">
+        <po-input
+          formControlName="ZX5_DEDATA"
+          p-label="De Data">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-4">
+        <po-input
+          formControlName="ZX5_TEDATA"
+          p-label="Até Data">
+        </po-input>
+      </div>
+      
+      <!-- Campo de Memo (Textarea) -->
+      <div class="po-sm-12 po-md-12">
+        <po-textarea
+          formControlName="ZX5_MEMO"
+          p-label="Memo / Observação"
+          [p-rows]="3"
+          p-placeholder="Descreva observações detalhadas sobre as regras da rotina">
+        </po-textarea>
+      </div>
+    </form>
+  </po-modal>
+
+</po-page-default>

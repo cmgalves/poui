@@ -1,0 +1,2 @@
+vamos instalar esse plugin que inicialmente foi desenvolvido para o claude mas acho que podemos usar muitas coisas aqui: https://github.com/JoniPraia/plugadvpl, com esse plugin, vamos facilitar bem o apoio no desenvolvimento e otimizar a utilização de tokens.
+ingerir os dicionarios de dados exportados para o plugadvpl conforme instruções em https://github.com/JoniPraia/plugadvpl, a pasta com os dicionarios está em E:\totvs\projetos\sx_exp

@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Fornecedor, FornecedoresResponse } from '../model/fornecedores.interface';
+import { configGeral } from '../b_config/configGeral';
 
 @Injectable({
   providedIn: 'root',
@@ -36,7 +37,7 @@ export class FornecedoresService {
     }
   }
   // private readonly http = inject(HttpClient);
-  private readonly apiUrl = '/api/reposicoes/supplier';
+  private readonly apiUrl = `${configGeral.apiUrl}supplier`;
 
   private readonly headers = new HttpHeaders({
     'Authorization': 'Basic d2ViLmFwaTpueDIwMjZAI0FwaU5leG9z',
@@ -47,7 +48,7 @@ export class FornecedoresService {
   getFornecedores(): Observable<any> {
     const options: any = this.getRequestOptions();
     options.responseType = 'arraybuffer'; // Evita que o Angular use UTF-8 nativamente e quebre os caracteres
-    return this.http.get('http://172.30.7.11:8090/rest/reposicoes/supplier', options).pipe(
+    return this.http.get(this.apiUrl, options).pipe(
       map((res: any) => {
         const decoder = new TextDecoder('utf-8');
         const text = decoder.decode(res);
@@ -56,7 +57,15 @@ export class FornecedoresService {
     );
   }
 
-
+  updateGroup(code: string, store: string, groupCode: string): Observable<any> {
+    const url = `${this.apiUrl}/update`;
+    const payload = {
+      code,
+      store,
+      groupCode
+    };
+    return this.http.put(url, payload, this.getRequestOptions());
+  }
 
   list(): Observable<FornecedoresResponse | Fornecedor[]> {
     return this.http.get<FornecedoresResponse | Fornecedor[]>(this.apiUrl, { headers: this.headers });

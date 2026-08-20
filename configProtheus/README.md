@@ -1,6 +1,6 @@
-# Configtp
+# ConfigProtheus
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.3.
+This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.11.
 
 ## Development server
 
@@ -11,40 +11,6 @@ ng serve
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Protheus integration
-
-The cadastro screen posts to `/api/zx5`.
-
-For local development, `ng serve` uses [proxy.conf.json](proxy.conf.json) to forward `/api/*` to your Protheus AppServer REST endpoint.
-
-Default proxy target (adjust to your Protheus host/port):
-
-```json
-http://localhost:4044/rest/cfgzx5api
-```
-
-This maps `/api/*` requests to the CFGZX5API REST endpoint. Adjust this target in [proxy.conf.json](proxy.conf.json) to match your environment.
-
-The AdvPL source for the ZX5 inclusion API is available in [.protheus/src/CFGZX5API.PRW](../.protheus/src/CFGZX5API.PRW).
-
-Publication notes:
-
-```text
-1. Compile CFGZX5API.PRW in the Protheus environment.
-2. Publish the REST service in the AppServer.
-3. Ensure the HTTPURI/REST setup points to /rest.
-4. Configure PrepareIn in the AppServer for the company/branch/module that should receive the request.
-5. Start the Angular app and test POST /api/zx5 from the cadastro screen.
-```
-
-Expected REST endpoint after publication:
-
-```text
-http://<appserver>:<port>/rest/cfgzx5api/api/zx5
-```
-
-When using `ng serve`, the proxy automatically forwards `/api/zx5` to this endpoint.
 
 ## Code scaffolding
 

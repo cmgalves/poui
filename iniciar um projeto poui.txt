@@ -1,4 +1,4 @@
-ng new repOperLogistico --skip-install
+ng new configProtheus --skip-install
 npm install
 npm install -D @angular/build
 ng add @po-ui/ng-components

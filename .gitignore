@@ -3,6 +3,9 @@ node_modules/
 npm-debug.log
 yarn-error.log
 
+# Scratch/local debug files (may contain sensitive payloads)
+configProtheus/scratch/
+
 # Angular
 dist/
 .angular/

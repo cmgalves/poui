@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { PoMenuItem, PoMenuModule, PoToolbarModule } from '@po-ui/ng-components';
@@ -10,12 +10,14 @@ import { ProAppConfigService, ProSessionInfoService } from '@totvs/protheus-lib-
   imports: [CommonModule, RouterOutlet, PoToolbarModule, PoMenuModule],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   private readonly proAppConfigService = inject(ProAppConfigService);
   private readonly proSessionInfoService = inject(ProSessionInfoService);
 
   readonly userName = signal<string>('');
+  readonly isMenuCollapsed = signal<boolean>(true);
 
   constructor() {
     if (!this.proAppConfigService.insideProtheus()) {
@@ -34,9 +36,13 @@ export class App {
     }
   }
 
+  toggleMenu() {
+    this.isMenuCollapsed.update(collapsed => !collapsed);
+  }
+
   readonly menus: Array<PoMenuItem> = [
-    { label: 'Dashboard', link: '/dashboard', icon: 'an an-chart-pie' },
-    { label: 'Produtos', link: '/produto', icon: 'an an-desktop-tower' },
+    { label: 'Dashboard', link: '/dashboard', shortLabel: 'Dashboard', icon: 'an an-chart-pie' },
+    { label: 'Produtos', link: '/produto', shortLabel: 'Produtos', icon: 'an an-desktop-tower' },
     { label: 'Exit', link: '/', shortLabel: 'Sair', icon: 'an an-door-open', action: this.closeApp.bind(this) }
   ];
 

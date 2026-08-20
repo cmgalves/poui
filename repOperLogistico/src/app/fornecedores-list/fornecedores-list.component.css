@@ -1,1 +1,25 @@
 /* Estilos específicos para a tela de listagem de fornecedores (opcional) */
+
+.table-responsive-container {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 15px;
+  border-radius: 4px;
+}
+
+/* Força a tabela a se ajustar ao conteúdo em vez de espremer as colunas */
+.table-responsive-container ::ng-deep .po-table-container {
+  overflow-x: visible !important;
+}
+
+.table-responsive-container ::ng-deep .po-table {
+  width: max-content !important;
+  min-width: 100%;
+}
+
+.table-responsive-container ::ng-deep .po-table th,
+.table-responsive-container ::ng-deep .po-table td {
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+}

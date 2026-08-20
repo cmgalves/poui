@@ -105,27 +105,27 @@ export class FornecedoresListComponent implements OnInit {
 
   readonly breadcrumb: PoBreadcrumb = {
     items: [
-      { label: 'Dashboard', link: '/dashboard' },
+      { label: 'Home', link: '/home' },
       { label: 'Cadastro de Fornecedores' }
     ]
   };
 
   readonly pageActions: Array<PoPageAction> = [
-    { label: 'Voltar', action: () => this.router.navigate(['/dashboard']), icon: 'po-icon-arrow-left' }
+    { label: 'Voltar', action: () => this.router.navigate(['/home']), icon: 'po-icon-arrow-left' }
   ];
 
   readonly columns: Array<PoTableColumn> = [
-    { property: 'code', label: 'Código', width: '10%' },
-    { property: 'store', label: 'Loja', width: '8%' },
-    { property: 'name', label: 'Fornecedor', width: '45%' },
-    { property: 'cnpj', label: 'CNPJ', width: '15%' },
-    { property: 'groupCode', label: 'Grp Cod', width: '15%', type: 'link', link: 'groupCodeLink', action: (value: any, row: any) => {
+    { property: 'code', label: 'Código', sortable: true },
+    { property: 'store', label: 'Loja', sortable: true },
+    { property: 'name', label: 'Fornecedor', sortable: true },
+    { property: 'cnpj', label: 'CNPJ', sortable: true },
+    { property: 'groupCode', label: 'Grp Cod', type: 'link', link: 'groupCodeLink', sortable: true, action: (value: any, row: any) => {
         const actualRow = (row && typeof row === 'object') ? row : value;
         this.selectFornecedor(actualRow);
       }
     },
-    { property: 'groupName', label: 'Grupo Nome', width: '15%' },
-    { property: 'state', label: 'UF', width: '7%' }
+    { property: 'groupName', label: 'Grupo Nome', sortable: true },
+    { property: 'state', label: 'UF', sortable: true }
   ];
 
   ngOnInit(): void {
@@ -182,11 +182,40 @@ export class FornecedoresListComponent implements OnInit {
         (item.name && item.name.toLowerCase().includes(term)) || 
         (item.code && item.code.includes(term)) || 
         (item.cnpj && item.cnpj.includes(term)) ||
+        (item.groupCode && item.groupCode.toLowerCase().includes(term)) ||
         (item.groupName && item.groupName.toLowerCase().includes(term)) ||
         (item.state && item.state.toLowerCase().includes(term))
       );
       this.filteredItems.set(filtered);
     }
+    this.currentPage = 1;
+    this.updatePagination();
+    this.cdr.detectChanges();
+  }
+
+  onSort(event: any): void {
+    const { column, type } = event;
+    if (!column || !column.property) return;
+
+    const sorted = [...this.filteredItems()].sort((a: any, b: any) => {
+      let valueA = a[column.property];
+      let valueB = b[column.property];
+
+      if (valueA === undefined || valueA === null) valueA = '';
+      if (valueB === undefined || valueB === null) valueB = '';
+
+      if (typeof valueA === 'string' && typeof valueB === 'string') {
+        return type === 'descending'
+          ? valueB.localeCompare(valueA)
+          : valueA.localeCompare(valueB);
+      }
+
+      if (valueA === valueB) return 0;
+      const comparison = valueA > valueB ? 1 : -1;
+      return type === 'descending' ? -comparison : comparison;
+    });
+
+    this.filteredItems.set(sorted);
     this.currentPage = 1;
     this.updatePagination();
     this.cdr.detectChanges();
@@ -249,27 +278,44 @@ export class FornecedoresListComponent implements OnInit {
     const store = this.selectedStore;
     const groupCode = this.selectedGroupCode;
 
-    console.log('Alterar Grupo disparado com parâmetros:', { code, store, groupCode });
-    this.notification.success(`Alteração solicitada com sucesso! Parâmetros: Código: ${code}, Loja: ${store}, Grupo: ${groupCode}`);
-    
-    this.clearSelection();
-    
-    // Futura integração com a API:
-    /*
     this.isLoading.set(true);
+    this.cdr.detectChanges();
+
     this.service.updateGroup(code, store, groupCode).subscribe({
-      next: () => {
-        this.notification.success('Grupo do fornecedor alterado com sucesso.');
+      next: (response: any) => {
+        let message = 'Grupo do fornecedor alterado com sucesso.';
+        if (response) {
+          if (typeof response === 'string') {
+            message = response;
+          } else if (typeof response === 'object') {
+            message = response.message || response.msg || response.messageDescription || message;
+          }
+        }
+        this.notification.success(message);
         this.loadData();
         this.clearSelection();
       },
       error: (err) => {
-        this.notification.error('Erro ao alterar grupo do fornecedor.');
+        let errorMessage = 'Erro ao alterar grupo do fornecedor.';
+        if (err) {
+          if (typeof err === 'string') {
+            errorMessage = err;
+          } else if (err.error) {
+            if (typeof err.error === 'string') {
+              errorMessage = err.error;
+            } else if (typeof err.error === 'object') {
+              errorMessage = err.error.message || err.error.msg || err.error.messageDescription || errorMessage;
+            }
+          } else if (err.message) {
+            errorMessage = err.message;
+          }
+        }
+        this.notification.error(errorMessage);
         this.isLoading.set(false);
         this.cdr.detectChanges();
+        console.error('Erro ao alterar grupo:', err);
       }
     });
-    */
   }
 
   clearSelection(): void {

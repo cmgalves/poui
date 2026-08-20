@@ -1,9 +1,80 @@
-<po-page-default p-title="Dashboard" p-subtitle="Visão geral do controle de produtos">
-    <div class="dashboard-grid">
-        <div class="dashboard-card" *ngFor="let card of cards" [style.border-top-color]="card.color">
-            <i class="po-icon {{ card.icon }}" [style.color]="card.color"></i>
-            <div class="dashboard-card-title">{{ card.title }}</div>
-            <div class="dashboard-card-value">{{ card.value }}</div>
+<po-page-default p-title="Início" p-subtitle="Painel principal do controle de produtos e amarrações UDI">
+    
+    <!-- Mensagem de Boas-vindas -->
+    <div class="welcome-container">
+        <h2 class="welcome-title">Olá, {{ currentUser.user.displayName }}!</h2>
+        <p class="welcome-text">
+            Seja bem-vindo ao portal de gerenciamento de UDI. Abaixo você tem atalhos rápidos para gerenciar produtos e suas respectivas amarrações com fornecedores.
+        </p>
+        <div class="user-meta-grid">
+            <div class="meta-item">
+                <i class="po-icon po-icon-user"></i>
+                <div>
+                    <span class="meta-label">Usuário</span>
+                    <span class="meta-value">{{ currentUser.user.userName }}</span>
+                </div>
+            </div>
+            <div class="meta-item">
+                <i class="po-icon po-icon-users"></i>
+                <div>
+                    <span class="meta-label">Perfil</span>
+                    <span class="meta-value">{{ currentUser.user.group }}</span>
+                </div>
+            </div>
+            <div class="meta-item">
+                <i class="po-icon po-icon-chart-area"></i>
+                <div>
+                    <span class="meta-label">Departamento / Cargo</span>
+                    <span class="meta-value">{{ currentUser.user.department }} - {{ currentUser.user.title }}</span>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Seção de Atalhos Rápidos -->
+    <div class="home-grid">
+        <div class="home-card products-card" (click)="navigateTo('/produtos')">
+            <div class="card-icon-container">
+                <i class="po-icon po-icon-cart"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">Produtos</h3>
+                <p class="card-description">Acesse a lista de produtos para verificar e alterar a obrigatoriedade de UDI.</p>
+                
+            </div>
+        </div>
+
+        <div class="home-card amarracoes-card" (click)="navigateTo('/amarracoes')">
+            <div class="card-icon-container">
+                <i class="po-icon po-icon-link"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">Amarrações</h3>
+                <p class="card-description">Monitore os relacionamentos e amarrações de UDI entre produtos e fornecedores.</p>
+                
+            </div>
+        </div>
+
+        <div class="home-card enderecos-card" (click)="navigateTo('/enderecos')">
+            <div class="card-icon-container">
+                <i class="po-icon po-icon-pin"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">Endereços</h3>
+                <p class="card-description">Gerencie os endereços cadastrados e associe-os aos respectivos fluxos.</p>
+                
+            </div>
+        </div>
+
+        <div class="home-card cartas-correcao-card" (click)="navigateTo('/cartas-correcao')">
+            <div class="card-icon-container">
+                <i class="po-icon po-icon-document"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">Carta de Correção</h3>
+                <p class="card-description">Gerencie as cartas de correção de UDI para regularizar documentos fiscais.</p>
+            </div>
+        </div>
+    </div>
+
 </po-page-default>

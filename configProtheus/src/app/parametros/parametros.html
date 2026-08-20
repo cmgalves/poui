@@ -1,0 +1,173 @@
+<po-page-default p-title="Parâmetros Protheus" [p-breadcrumb]="breadcrumb">
+  
+  <!-- Container de Busca e Ações Rápidas -->
+  <div class="po-row search-bar-container" style="align-items: flex-end;">
+    <div class="po-sm-12 po-md-10 po-lg-10">
+      <po-input
+        name="searchFilter"
+        [ngModel]="searchFilter()"
+        p-label="Pesquisa rápida"
+        p-placeholder="Pesquise por Variável, Descrição ou Conteúdo..."
+        p-icon="an an-magnifying-glass"
+        p-clean="true"
+        (ngModelChange)="onFilterChange($event)">
+      </po-input>
+    </div>
+    <div class="po-sm-12 po-md-2 po-lg-2" style="margin-bottom: 4px;">
+      <po-button
+        p-icon="an an-plus"
+        p-label="Incluir"
+        p-kind="primary"
+        [style.width]="'100%'"
+        (p-click)="onIncluir()">
+      </po-button>
+    </div>
+  </div>
+
+  <!-- Estado de Carregamento Ativo -->
+  @if (isLoading()) {
+    <div class="loading-container">
+      <po-loading p-text="Buscando e higienizando 12k+ parâmetros na Nuvem Protheus..."></po-loading>
+    </div>
+  } @else if (errorMessage()) {
+    <!-- Painel de Erro Amigável -->
+    <div class="po-row">
+      <div class="po-md-12">
+        <po-info
+          p-label="Falha na Comunicação"
+          [p-value]="errorMessage()"
+          p-type="danger">
+        </po-info>
+      </div>
+    </div>
+  } @else {
+    <!-- Tabela Reativa de Parâmetros -->
+    <div class="po-row table-wrapper">
+      <div class="po-md-12">
+        <po-table
+          [p-columns]="columns"
+          [p-items]="paginatedRegistros()"
+          [p-actions]="tableActions"
+          p-container="true"
+          p-striped="true"
+          [p-sort]="true"
+          (p-sort)="onSort($event)"
+          p-hide-columns-manager="true"
+          [p-height]="370">
+        </po-table>
+      </div>
+    </div>
+    
+    <!-- Controle de Paginação Premium -->
+    @if (totalPages() > 1) {
+      <div class="po-row pagination-container">
+        <div class="po-md-12 pagination-content">
+          <po-button
+            p-icon="an an-caret-left"
+            p-label="Anterior"
+            [p-disabled]="currentPage() === 1"
+            (p-click)="prevPage()">
+          </po-button>
+          
+          <span class="pagination-info" aria-live="polite">
+            Página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong>
+          </span>
+          
+          <po-button
+            p-icon="an an-caret-right"
+            p-label="Próxima"
+            [p-disabled]="currentPage() === totalPages()"
+            (p-click)="nextPage()">
+          </po-button>
+        </div>
+      </div>
+    }
+    
+    <!-- Contador de Linhas e Informações de Acessibilidade -->
+    <div class="po-row summary-footer">
+      <div class="po-md-12">
+        <p class="summary-text" aria-live="polite">
+          Mostrando página <strong>{{ currentPage() }}</strong> de <strong>{{ totalPages() }}</strong> — <strong>{{ filteredRegistros().length }}</strong> de <strong>{{ registros().length }}</strong> registros encontrados.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Inclusão e Alteração de Parâmetros -->
+  <po-modal
+    #formModal
+    [p-title]="modalTitle()"
+    [p-primary-action]="salvarAction"
+    [p-secondary-action]="cancelarAction"
+    p-size="large">
+    
+    <form [formGroup]="parametroForm" class="po-row">
+      <div class="po-sm-12 po-md-3">
+        <po-input
+          formControlName="X6_FIL"
+          p-label="Filial"
+          p-placeholder="Filial (se houver)">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-6">
+        <po-input
+          id="campo-x6-var"
+          formControlName="X6_VAR"
+          p-label="Variável *"
+          p-required="true"
+          [p-maxlength]="10"
+          p-pattern="^DP_.*$"
+          p-error-pattern="A variável deve iniciar com 'DP_' e ter no máximo 10 caracteres."
+          p-placeholder="Nome da variável (ex: DP_4567890)">
+        </po-input>
+      </div>
+      <div class="po-sm-12 po-md-3">
+        <po-input
+          id="campo-x6-tipo"
+          formControlName="X6_TIPO"
+          p-label="Tipo *"
+          p-required="true"
+          p-pattern="^[CLNcln]$"
+          p-error-pattern="O tipo deve ser C (Caractere), L (Lógico) ou N (Numérico)."
+          p-placeholder="Tipo (ex: C, L, N)">
+        </po-input>
+      </div>
+      
+      <div class="po-sm-12 po-md-12">
+        <po-input
+          formControlName="X6_CONTEUD"
+          p-label="Conteúdo *"
+          p-required="true"
+          p-placeholder="Valor do parâmetro">
+        </po-input>
+      </div>
+      
+      <div class="po-sm-12 po-md-12">
+        <po-input
+          formControlName="descricaoUnica"
+          p-label="Descrição Unificada (Máx. 100 caracteres) *"
+          p-required="true"
+          [p-maxlength]="100"
+          p-placeholder="Descrição ou finalidade do parâmetro (unificada)">
+        </po-input>
+
+        @if (descricaoUnicaValue()) {
+          <div class="desc-preview-container">
+            <span class="preview-label">Divisão no Banco Protheus (Máx 50/50):</span>
+            <div class="preview-box">
+              <span class="text-green" title="Parte 1 (X6_DESCRIC)">{{ descParte1() }}</span>
+              <span class="text-red" title="Parte 2 (X6_DESC1)">{{ descParte2() }}</span>
+            </div>
+            <div class="preview-stats">
+              <span class="stats-part1">Parte 1 (Verde): {{ descParte1().length }}/50</span>
+              @if (descParte2().length > 0) {
+                <span class="stats-part2">Parte 2 (Vermelho): {{ descParte2().length }}/50</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </form>
+  </po-modal>
+
+</po-page-default>

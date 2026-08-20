@@ -1,0 +1,11 @@
+<po-page-default [p-title]="title">
+  <po-dynamic-form
+    [p-fields]="fields"
+    [p-value]="enderecoValues">
+  </po-dynamic-form>
+
+  <div class="po-row po-mt-2">
+    <po-button class="po-md-2" p-label="Salvar" p-type="primary" (p-click)="save()"></po-button>
+    <po-button class="po-md-2" p-label="Cancelar" (p-click)="cancel()"></po-button>
+  </div>
+</po-page-default>

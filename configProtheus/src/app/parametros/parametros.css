@@ -1,0 +1,151 @@
+.search-bar-container {
+  margin-bottom: 24px;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 26px;
+}
+
+@media (max-width: 767px) {
+  .action-buttons {
+    justify-content: flex-start;
+    padding-top: 12px;
+  }
+}
+
+.loading-container {
+  height: 250px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-wrapper {
+  margin-top: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.summary-footer {
+  margin-top: 16px;
+  padding: 8px 16px;
+  background: #f7fafc;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.summary-text {
+  margin: 0;
+  font-size: 13px;
+  color: #4a5568;
+}
+
+/* Estilos de Paginação Premium */
+.pagination-container {
+  margin-top: 20px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.pagination-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #4a5568;
+  font-weight: 500;
+  user-select: none;
+}
+
+.pagination-info strong {
+  color: #0c6c94;
+}
+
+.columns-manager-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-width: 200px;
+}
+
+/* Preview de Descrição Unificada */
+.desc-preview-container {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background-color: #f7fafc;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.preview-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a5568;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.preview-box {
+  font-family: monospace;
+  font-size: 14px;
+  padding: 8px;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  word-break: break-all;
+  min-height: 20px;
+}
+
+.text-green {
+  color: #1b5e20; /* Verde Escuro */
+  font-weight: bold;
+  background-color: #e8f5e9;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.text-red {
+  color: #b71c1c; /* Vermelho Escuro */
+  font-weight: bold;
+  background-color: #ffebee;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.preview-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #718096;
+  margin-top: 6px;
+}
+
+.stats-part1 {
+  color: #1b5e20;
+  font-weight: 600;
+}
+
+.stats-part2 {
+  color: #b71c1c;
+  font-weight: 600;
+}
+
+/* Forçar maiúsculas em Variável e Tipo em tempo de digitação */
+#campo-x6-var input,
+#campo-x6-tipo input {
+  text-transform: uppercase;
+}

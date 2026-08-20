@@ -3,14 +3,14 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
     pathMatch: 'full',
   },
   {
-    path: 'dashboard',
+    path: 'home',
     loadComponent: () =>
-      import('./dashboard/dashboard.component').then(
-        (m) => m.DashboardComponent
+      import('./home/home.component').then(
+        (m) => m.HomeComponent
       ),
   },
   {
@@ -28,13 +28,27 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'calculation-rules',
+    loadComponent: () =>
+      import('./calculation-rules-list/calculation-rules-list.component').then(
+        (m) => m.CalculationRulesListComponent
+      ),
+  },
+  {
+    path: 'product-rules',
+    loadComponent: () =>
+      import('./product-rules-list/product-rules-list.component').then(
+        (m) => m.ProductRulesListComponent
+      ),
+  },
+  {
     path: 'index.html',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
     pathMatch: 'full',
   },
   {
     path: '**',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
   },
 ];
 

@@ -1,0 +1,729 @@
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+create or alter procedure [dbo].[sp_pcp_aponta_ordem_producao_por_item]
+	@OP varchar(11),
+	@PRODUTO varchar(15),
+	@ARMAZEM VARCHAR(2),
+	@APONTAR float,
+	@ESTORNAR float,
+	@REFUGO float as
+
+/*
+sp_pcp_aponta_ordem_producao_por_item '20454701003', 'MSA03050605826', '97', 10, 0, 0
+A fonte de dados é a ZZA, nesta tabela tem dois tipos de dados tipo 1 peças boas
+neste tipo podem ter valores positivos e nagativos, a soma dos negativos são refugo
+que são registrados como tipo 2 peças de refugo, a soma de todos os tipos 2 é
+igual a soma dos tipo 1 negativos.
+resumo:
+vamos produzir tudo do tipo 1 ignorando o negativo e vamos transferir para refugo tudo
+que for do tipo 2
+/*D3_XTIPPRR
+	1=Producao;
+	2=Insumos;
+	3=MaoDeObra;
+	4=Refugo
+	5=Transferência
+	6=Ajsute Custo
+	*/
+	exec sp_pcp_aponta_ordem_producao_por_item
+                    @OP = '21383701002',
+                    @PRODUTO = 'MSA01270269999',
+                    @ARMAZEM = '97',
+                    @APONTAR = 5,
+                    @ESTORNAR = 2,
+                    @REFUGO = 7
+
+*/
+
+declare
+	@DOC varchar(9),
+	@DOCESTO varchar(9),
+	@SECESTO varchar(6),
+	@DIAESTO varchar(8),
+	@DIA varchar(8),
+	@DIAOP varchar(8),
+	@FILIALOP varchar(2),
+	@PRODUTOREF varchar(15),
+	@ARMAZEMREF varchar(2),
+	@RECNO INT,
+	@SALDODIA FLOAT,
+	@SALDOMAX FLOAT, -- SALDO MAXIMO NA PRODUÇÃO DA OP
+	@PERCESTO FLOAT, -- PERCENTUAL DE ESTORNO
+	@QTDEREFUGO FLOAT,
+	@PESOREFUGO FLOAT,
+	@MSGRET VARCHAR(MAX) = ''
+
+--ATUALIZA O CAMPO C2_OP CASO AINDA NÃO ESTEJA PREENCHIDO
+--UPDATE ERPPROD..SC2010 SET C2_OP = C2_NUM+C2_ITEM+C2_SEQUEN WHERE C2_OP <> C2_NUM+C2_ITEM+C2_SEQUEN AND D_E_L_E_T_ = ''
+
+SET @DIAOP = (SELECT C2_EMISSAO FROM ERPPROD..SC2010 WITH (NOLOCK) WHERE C2_OP = @OP AND D_E_L_E_T_ = '')
+SET @FILIALOP = (SELECT TOP 1 C2_FILIAL FROM ERPPROD..SC2010 WITH (NOLOCK) WHERE C2_OP = @OP AND D_E_L_E_T_ = '')
+SET @DIA = CONVERT(VARCHAR, GETDATE(), 112)
+SET @PRODUTOREF = (
+			SELECT TOP 1 LEFT(LTRIM(RTRIM(ISNULL(X6_CONTEUD, ''))) + REPLICATE(' ', 15), 15)
+			FROM ERPPROD..SX6010 WITH (NOLOCK)
+			WHERE X6_FIL = ' '
+				AND X6_VAR = 'MB_ITEMREF'
+				AND D_E_L_E_T_ = ''
+		)
+SET @ARMAZEMREF = (
+			SELECT TOP 1 LEFT(LTRIM(RTRIM(ISNULL(X6_CONTEUD, ''))) + REPLICATE(' ', 2), 2)
+			FROM ERPPROD..SX6010 WITH (NOLOCK)
+			WHERE X6_FIL = ' '
+				AND X6_VAR = 'MB_LOCREF'
+				AND D_E_L_E_T_ = ''
+		)
+SET @DOC = (
+			SELECT RIGHT('000000000' + CAST(ISNULL(MAX(TRY_CONVERT(INT, D3_DOC)), 0) + 1 AS VARCHAR), 9)
+			FROM ERPPROD..SD3010 WITH (NOLOCK)
+			WHERE 1 = 1 AND D3_XTIPPRR <> '' AND D3_DOC LIKE '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
+		)
+
+SET @PESOREFUGO = ISNULL((
+			SELECT TOP 1 B1_PESO
+			FROM ERPPROD..SB1010 WITH (NOLOCK)
+			WHERE D_E_L_E_T_ = ''
+				AND B1_FILIAL = @FILIALOP
+				AND B1_COD = @PRODUTO
+		), 0)
+
+
+	BEGIN
+		IF @APONTAR > 0
+			BEGIN
+				SET @SALDODIA = ISNULL((SELECT SUM(D3_QUANT) FROM ERPPROD..SD3010 WHERE D3_XTIPPRR <> '' AND D_E_L_E_T_ = '' AND D3_OP = @OP AND D3_CF = 'PR0' AND D3_EMISSAO = @DIAOP), 0)
+				IF @SALDODIA = 0
+					BEGIN
+						-- PADRAO DE CAMPOS SD3
+						INSERT INTO ERPPROD..SD3010 (
+							D3_FILIAL, D3_TM, D3_COD, D3_XTIPPRR, D3_UM, D3_QUANT, D3_CF, D3_CONTA, D3_OP,
+							D3_LOCAL, D3_DOC, D3_EMISSAO, D3_GRUPO, D3_CUSTO1, D3_CC, D3_PARCTOT,
+							D3_NUMSEQ, D3_SEGUM, D3_QTSEGUM, D3_TIPO, D3_USUARIO, D3_CHAVE,
+							D3_IDENT, D3_STSERV, D3_MSBLQL, D3_EMPOP, D3_GARANTI, D3_XCUSTO1,
+							D3_XMOTIVO, R_E_C_N_O_
+						)
+						SELECT
+							D3_FILIAL, D3_TM, D3_COD, D3_XTIPPRR, D3_UM, D3_QUANT, D3_CF, D3_CONTA, D3_OP,
+							D3_LOCAL, @DOC D3_DOC, @DIA D3_EMISSAO, D3_GRUPO, D3_CUSTO1, D3_CC, D3_PARCTOT,
+							RIGHT(@DOC, 6) D3_NUMSEQ, D3_SEGUM, D3_QTSEGUM, D3_TIPO, 'integPortal' D3_USUARIO, D3_CHAVE,
+							RIGHT(@DOC, 6) D3_IDENT, D3_STSERV, D3_MSBLQL, D3_EMPOP, D3_GARANTI, D3_XCUSTO1,
+							D3_XMOTIVO,
+							ROW_NUMBER() OVER(ORDER BY D3_COD) + (SELECT MAX(R_E_C_N_O_) + 1 FROM ERPPROD..SD3010 WITH (NOLOCK)) R_E_C_N_O_
+						FROM
+						(
+							--PRODUÇÃO DO PI OU PA
+							SELECT
+								C2_FILIAL D3_FILIAL, '011' D3_TM, C2_PRODUTO D3_COD, '1' D3_XTIPPRR, B1_UM D3_UM, @APONTAR D3_QUANT, 'PR0' D3_CF,
+								B1_CONTA D3_CONTA, C2_OP D3_OP, C2_LOCAL D3_LOCAL, B1_GRUPO D3_GRUPO,
+								@APONTAR * CASE WHEN B1_XCSTFAB = 0 THEN B2_CM1  ELSE B1_XCSTFAB END D3_CUSTO1, B1_CC D3_CC, 'P' D3_PARCTOT, B1_SEGUM D3_SEGUM,
+								CASE
+									WHEN B1_SEGUM = '' THEN @APONTAR
+									ELSE
+									CASE
+										WHEN B1_TIPCONV = 'D' THEN
+										CASE
+											WHEN B1_CONV = 0 THEN @APONTAR
+											ELSE @APONTAR / B1_CONV
+										END
+									ELSE @APONTAR *
+										CASE
+											WHEN B1_CONV = 0 THEN @APONTAR
+											ELSE B1_CONV
+										END
+									END
+								END D3_QTSEGUM,
+								B1_TIPO D3_TIPO, 'R0' D3_CHAVE, '1' D3_STSERV, '2' D3_MSBLQL, 'N' D3_EMPOP, 'N' D3_GARANTI,
+								@APONTAR *	CASE
+												WHEN B1_XCSTFAB = 0
+												THEN B2_CM1
+												ELSE B1_XCSTFAB
+											END D3_XCUSTO1,
+								'INTEGRACAO VIA PROCEDURE' D3_XMOTIVO
+							FROM
+								ERPPROD..SC2010 A
+								INNER JOIN ERPPROD..SB1010 B ON C2_FILIAL = B1_FILIAL AND C2_PRODUTO = B1_COD
+								INNER JOIN ERPPROD..SB2010 C ON C2_FILIAL = B2_FILIAL AND C2_PRODUTO = B2_COD AND C2_LOCAL = B2_LOCAL
+							WHERE 1 = 1
+								AND A.D_E_L_E_T_ = ''
+								AND B.D_E_L_E_T_ = ''
+								AND C.D_E_L_E_T_ = ''
+								AND C2_OP = @OP
+								AND @APONTAR > 0
+								AND C2_DATRF = ''
+
+							UNION ALL
+
+							--CONSUMO DOS INSUMOS DO PI OU PA
+							SELECT
+								C2_FILIAL D3_FILIAL, '999' D3_TM, D4_COD D3_COD, '2' D3_XTIPPRR, B1_UM D3_UM,
+								@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT D3_QUANT, 'RE1' D3_CF, B1_CONTA D3_CONTA, C2_OP D3_OP, D4_LOCAL D3_LOCAL, B1_GRUPO D3_GRUPO,
+								(@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT) * CASE WHEN B1_XCSTFAB = 0 THEN B2_CM1 ELSE B1_XCSTFAB END D3_CUSTO1, B1_CC D3_CC, 'P' D3_PARCTOT, B1_SEGUM D3_SEGUM,
+								CASE WHEN B1_SEGUM = '' THEN @APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT ELSE CASE WHEN B1_TIPCONV = 'D' THEN CASE WHEN B1_CONV = 0 THEN @APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT ELSE (@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT) / B1_CONV END ELSE (@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT) * CASE WHEN B1_CONV = 0 THEN (@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT) ELSE B1_CONV END END END D3_QTSEGUM,
+								B1_TIPO D3_TIPO, 'E0' D3_CHAVE, '1' D3_STSERV, '2' D3_MSBLQL, 'N' D3_EMPOP, 'N' D3_GARANTI, (@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT) * CASE WHEN B1_XCSTFAB = 0 THEN B2_CM1 ELSE B1_XCSTFAB END D3_XCUSTO1,
+								'INTEGRACAO VIA PROCEDURE' D3_XMOTIVO
+							FROM
+								ERPPROD..SC2010 A
+								INNER JOIN ERPPROD..SD4010 B ON C2_FILIAL = D4_FILIAL AND C2_OP = D4_OP
+								INNER JOIN ERPPROD..SB1010 C ON D4_FILIAL = B1_FILIAL AND D4_COD = B1_COD
+								INNER JOIN ERPPROD..SB2010 D ON D4_FILIAL = B2_FILIAL AND D4_COD = B2_COD AND D4_LOCAL = B2_LOCAL
+								INNER JOIN ERPPROD..SG1010 E ON D4_FILIAL = G1_FILIAL AND D4_COD = G1_COMP AND C2_PRODUTO = G1_COD
+							WHERE 1 = 1
+								AND C2_OP = @OP
+								AND @APONTAR > 0
+								AND A.D_E_L_E_T_ = ''
+								AND B.D_E_L_E_T_ = ''
+								AND C.D_E_L_E_T_ = ''
+								AND D.D_E_L_E_T_ = ''
+								AND E.D_E_L_E_T_ = ''
+								AND C2_DATRF = ''
+						) AS T
+
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + 'APONTAMENTO COM SUCESSO REGISTRO NOVO'
+					END
+
+				IF @SALDODIA > 0
+					BEGIN
+						UPDATE
+							ERPPROD..SD3010
+						SET
+							D3_QUANT = D3_QUANT + QTD
+						FROM
+							ERPPROD..SD3010 A INNER JOIN
+							(
+							SELECT
+								'01' FIL, @PRODUTO COD, @APONTAR QTD, @OP OP, @ARMAZEM ARM
+							UNION ALL
+							SELECT
+								'01' D3_FILIAL, D4_COD D3_COD,
+								@APONTAR / CASE WHEN B1_QB = 0 THEN 1 ELSE B1_QB END * G1_QUANT D3_QUANT,
+								C2_OP D3_OP, D4_LOCAL D3_LOCAL
+							FROM
+								ERPPROD..SC2010 A
+								INNER JOIN ERPPROD..SD4010 B ON C2_FILIAL = D4_FILIAL AND C2_OP = D4_OP
+								INNER JOIN ERPPROD..SB1010 C ON D4_FILIAL = B1_FILIAL AND D4_COD = B1_COD
+								INNER JOIN ERPPROD..SB2010 D ON D4_FILIAL = B2_FILIAL AND D4_COD = B2_COD AND D4_LOCAL = B2_LOCAL
+								INNER JOIN ERPPROD..SG1010 E ON D4_FILIAL = G1_FILIAL AND D4_COD = G1_COMP AND C2_PRODUTO = G1_COD
+							WHERE 1 = 1
+								AND C2_OP = @OP
+								AND A.D_E_L_E_T_ = ''
+								AND B.D_E_L_E_T_ = ''
+								AND C.D_E_L_E_T_ = ''
+								AND D.D_E_L_E_T_ = ''
+								AND E.D_E_L_E_T_ = ''
+								AND C2_DATRF = ''
+							) B ON A.D3_FILIAL = FIL AND A.D3_COD = COD AND A.D3_OP = OP AND A.D3_LOCAL = ARM
+						WHERE 1 = 1
+							AND A.D3_OP = @OP
+							AND D3_XTIPPRR <> ''
+							AND D3_EMISSAO = @DIA
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + 'APONTAMENTO COM SUCESSO MESMO REGISTRO'
+						--PRINT '02 ATUALIZA OP EM ' + @DIA
+						--PRINT @APONTAR
+					END
+			END
+
+		IF @ESTORNAR > 0
+			BEGIN
+				SELECT TOP 1
+					@SALDOMAX = D3_QUANT,
+					@DOCESTO = D3_DOC,
+					@SECESTO = D3_NUMSEQ,
+					@DIAESTO = D3_EMISSAO
+				FROM
+					ERPPROD..SD3010
+				WHERE 1 = 1
+					AND D_E_L_E_T_ = ''
+					AND D3_OP = @OP
+					AND D3_CF = 'PR0'
+				ORDER BY
+					D3_QUANT DESC
+
+				IF @SALDOMAX >= (@ESTORNAR * 2)
+					BEGIN
+						SET @PERCESTO = (@SALDOMAX - @ESTORNAR) / @SALDOMAX
+
+						UPDATE
+							ERPPROD..SD3010
+						SET
+							D3_QUANT = D3_QUANT * @PERCESTO,
+							D3_CUSTO1 = D3_CUSTO1 * @PERCESTO,
+							D3_XCUSTO1 = D3_XCUSTO1 * @PERCESTO
+						WHERE 1 = 1
+							AND D3_DOC = @DOCESTO
+							AND D3_NUMSEQ = @SECESTO
+							AND D3_EMISSAO = @DIAESTO
+
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + 'ESTORNO COM SUCESSO'
+						PRINT '03 COM SALDO OK PARA ESTORNAR'
+						PRINT @ESTORNAR
+						PRINT @PERCESTO
+						PRINT @SALDOMAX
+						PRINT @SALDOMAX * @PERCESTO
+						PRINT @SALDOMAX - @SALDOMAX * @PERCESTO
+					END
+			END
+
+		IF @REFUGO > 0
+			BEGIN
+				IF NULLIF(LTRIM(RTRIM(ISNULL(@PRODUTOREF, ''))), '') IS NULL
+					OR NULLIF(LTRIM(RTRIM(ISNULL(@ARMAZEMREF, ''))), '') IS NULL
+					BEGIN
+						SELECT 'Refugo não processado, parâmetros MB_ITEMREF/MB_LOCREF não informados na SX6' AS MSGRET
+						RETURN
+					END
+
+				IF DATALENGTH(@PRODUTOREF) <> 15 OR DATALENGTH(@ARMAZEMREF) <> 2
+					BEGIN
+						SELECT 'Refugo não processado, parâmetros MB_ITEMREF/MB_LOCREF fora do padrão (produto 15 / armazém 2)' AS MSGRET
+						RETURN
+					END
+
+				IF ISNULL(@PESOREFUGO, 0) = 0
+					BEGIN
+						SELECT 'Refugo não processado, Peso do produto ''' + @PRODUTO + ''' não informado' AS MSGRET
+						RETURN
+					END
+
+				IF NOT EXISTS (
+					SELECT 1
+					FROM ERPPROD..SB2010 WITH (NOLOCK)
+					WHERE D_E_L_E_T_ = ''
+						AND B2_FILIAL = @FILIALOP
+						AND B2_COD = @PRODUTOREF
+						AND B2_LOCAL = @ARMAZEMREF
+				)
+					BEGIN
+						SELECT 'Refugo não processado, saldo SB2 não encontrado para produto ''' + @PRODUTOREF + ''' no armazém ''' + @ARMAZEMREF + '''' AS MSGRET
+						RETURN
+					END
+
+				SET @QTDEREFUGO = ISNULL((SELECT SUM(BC_QUANT) FROM ERPPROD..SBC010 WHERE D_E_L_E_T_ = '' AND BC_OP = @OP), 0)
+				IF @REFUGO = @QTDEREFUGO
+					BEGIN
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + '04 REFUGO SEM ALTERACAO (SBC/SD3 JA COMPATIVEL)'
+					END
+
+				IF @QTDEREFUGO > 0
+					BEGIN
+						UPDATE S
+						SET
+							S.BC_QUANT = @REFUGO,
+							S.BC_QTSEGUM = CASE
+								WHEN BO.B1_SEGUM = '' THEN @REFUGO
+								ELSE
+								CASE
+									WHEN BO.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN BO.B1_CONV = 0 THEN @REFUGO
+										ELSE @REFUGO / BO.B1_CONV
+									END
+								ELSE @REFUGO *
+									CASE
+										WHEN BO.B1_CONV = 0 THEN @REFUGO
+										ELSE BO.B1_CONV
+									END
+								END
+							END,
+							S.BC_QTDDEST = (@REFUGO * @PESOREFUGO),
+							S.BC_QTDDES2 = CASE
+								WHEN BR.B1_SEGUM = '' THEN @REFUGO * @PESOREFUGO
+								ELSE
+								CASE
+									WHEN BR.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN BR.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE (@REFUGO * @PESOREFUGO) / BR.B1_CONV
+									END
+								ELSE (@REFUGO * @PESOREFUGO) *
+									CASE
+										WHEN BR.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE BR.B1_CONV
+									END
+								END
+							END
+						FROM ERPPROD..SBC010 S
+						INNER JOIN ERPPROD..SC2010 A WITH (NOLOCK)
+							ON A.C2_OP = @OP
+							AND A.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB1010 BO WITH (NOLOCK)
+							ON BO.B1_FILIAL = A.C2_FILIAL
+							AND BO.B1_COD = @PRODUTO
+							AND BO.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB1010 BR WITH (NOLOCK)
+							ON BR.B1_FILIAL = A.C2_FILIAL
+							AND BR.B1_COD = @PRODUTOREF
+							AND BR.D_E_L_E_T_ = ''
+						WHERE S.D_E_L_E_T_ = ''
+							AND S.BC_OP = @OP
+							AND S.BC_TIPO = 'R'
+							AND S.BC_CODDEST = @PRODUTOREF
+							AND S.BC_LOCAL = @ARMAZEMREF
+
+						-- SD3 ENTRADA REFUGO (TM 499 / CF DE4) - ATUALIZA COM VALOR TOTAL
+						UPDATE T
+						SET
+							T.D3_OP = '',
+							T.D3_QUANT = @REFUGO * @PESOREFUGO,
+							T.D3_CUSTO1 = (@REFUGO * @PESOREFUGO) * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END,
+							T.D3_XCUSTO1 = (@REFUGO * @PESOREFUGO) * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END,
+							T.D3_QTSEGUM = CASE
+								WHEN B.B1_SEGUM = '' THEN @REFUGO * @PESOREFUGO
+								ELSE
+								CASE
+									WHEN B.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN B.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE (@REFUGO * @PESOREFUGO) / B.B1_CONV
+									END
+								ELSE (@REFUGO * @PESOREFUGO) *
+									CASE
+										WHEN B.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE B.B1_CONV
+									END
+								END
+							END
+						FROM ERPPROD..SD3010 T
+						INNER JOIN ERPPROD..SBC010 S WITH (NOLOCK)
+							ON S.D_E_L_E_T_ = ''
+							AND S.BC_OP = @OP
+							AND S.BC_TIPO = 'R'
+							AND S.BC_CODDEST = @PRODUTOREF
+							AND S.BC_LOCAL = @ARMAZEMREF
+							AND S.BC_SEQSD3 = T.D3_NUMSEQ
+							AND S.BC_DATA = T.D3_EMISSAO
+						INNER JOIN ERPPROD..SC2010 A WITH (NOLOCK)
+							ON A.C2_OP = @OP
+							AND A.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB1010 B WITH (NOLOCK)
+							ON B.B1_FILIAL = A.C2_FILIAL
+							AND B.B1_COD = @PRODUTOREF
+							AND B.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB2010 C WITH (NOLOCK)
+							ON C.B2_FILIAL = A.C2_FILIAL
+							AND C.B2_COD = @PRODUTOREF
+							AND C.B2_LOCAL = @ARMAZEMREF
+							AND C.D_E_L_E_T_ = ''
+						WHERE T.D_E_L_E_T_ = ''
+							AND T.D3_TM = '499'
+							AND T.D3_CF = 'DE4'
+							AND T.D3_XTIPPRR = '4'
+							AND T.D3_COD = @PRODUTOREF
+							AND T.D3_LOCAL = @ARMAZEMREF
+
+						-- SD3 SAIDA PRODUTO (TM 999 / CF RE4) - ATUALIZA COM VALOR TOTAL
+						UPDATE T
+						SET
+							T.D3_OP = '',
+							T.D3_QUANT = @REFUGO,
+							T.D3_CUSTO1 = @REFUGO * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END,
+							T.D3_XCUSTO1 = @REFUGO * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END,
+							T.D3_QTSEGUM = CASE
+								WHEN B.B1_SEGUM = '' THEN @REFUGO
+								ELSE
+								CASE
+									WHEN B.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN B.B1_CONV = 0 THEN @REFUGO
+										ELSE @REFUGO / B.B1_CONV
+									END
+								ELSE @REFUGO *
+									CASE
+										WHEN B.B1_CONV = 0 THEN @REFUGO
+										ELSE B.B1_CONV
+									END
+								END
+							END
+						FROM ERPPROD..SD3010 T
+						INNER JOIN ERPPROD..SBC010 S WITH (NOLOCK)
+							ON S.D_E_L_E_T_ = ''
+							AND S.BC_OP = @OP
+							AND S.BC_TIPO = 'R'
+							AND S.BC_PRODUTO = @PRODUTO
+							AND S.BC_LOCORIG = @ARMAZEM
+							AND S.BC_SEQSD3 = T.D3_NUMSEQ
+							AND S.BC_DATA = T.D3_EMISSAO
+						INNER JOIN ERPPROD..SC2010 A WITH (NOLOCK)
+							ON A.C2_OP = @OP
+							AND A.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB1010 B WITH (NOLOCK)
+							ON B.B1_FILIAL = A.C2_FILIAL
+							AND B.B1_COD = @PRODUTO
+							AND B.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB2010 C WITH (NOLOCK)
+							ON C.B2_FILIAL = A.C2_FILIAL
+							AND C.B2_COD = @PRODUTO
+							AND C.B2_LOCAL = @ARMAZEM
+							AND C.D_E_L_E_T_ = ''
+						WHERE T.D_E_L_E_T_ = ''
+							AND T.D3_TM = '999'
+							AND T.D3_CF = 'RE4'
+							AND T.D3_XTIPPRR = '4'
+							AND T.D3_COD = @PRODUTO
+							AND T.D3_LOCAL = @ARMAZEM
+
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + 'REFUGO EXISTENTE ATUALIZADO (TOTAL EM SBC/SD3)'
+					END
+				IF @QTDEREFUGO = 0
+					BEGIN
+						INSERT INTO ERPPROD..SBC010 (
+							BC_FILIAL,
+							BC_PRODUTO,
+							BC_LOCORIG,
+							BC_TIPO,
+							BC_MOTIVO,
+							BC_QUANT,
+							BC_QTSEGUM,
+							BC_CODDEST,
+							BC_LOCAL,
+							BC_QTDDEST,
+							BC_QTDDES2,
+							BC_DATA,
+							BC_RECURSO,
+							BC_OPERAC,
+							BC_NUMSEQ,
+							BC_SEQSD3,
+							BC_OP,
+							D_E_L_E_T_,
+							R_E_C_N_O_
+						)
+						SELECT
+							A.C2_FILIAL,
+							@PRODUTO,
+							@ARMAZEM,
+							'R',
+							'51',
+							@REFUGO,
+							CASE
+								WHEN BO.B1_SEGUM = '' THEN @REFUGO
+								ELSE
+								CASE
+									WHEN BO.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN BO.B1_CONV = 0 THEN @REFUGO
+										ELSE @REFUGO / BO.B1_CONV
+									END
+								ELSE @REFUGO *
+									CASE
+										WHEN BO.B1_CONV = 0 THEN @REFUGO
+										ELSE BO.B1_CONV
+									END
+								END
+							END,
+							@PRODUTOREF,
+							@ARMAZEMREF,
+							@REFUGO * @PESOREFUGO,
+							CASE
+								WHEN BR.B1_SEGUM = '' THEN @REFUGO * @PESOREFUGO
+								ELSE
+								CASE
+									WHEN BR.B1_TIPCONV = 'D' THEN
+									CASE
+										WHEN BR.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE (@REFUGO * @PESOREFUGO) / BR.B1_CONV
+									END
+								ELSE (@REFUGO * @PESOREFUGO) *
+									CASE
+										WHEN BR.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+										ELSE BR.B1_CONV
+									END
+								END
+							END,
+							@DIA,
+							'',
+							'',
+							RIGHT(@DOC, 6),
+							RIGHT(@DOC, 6),
+							@OP,
+							'',
+							ISNULL((SELECT MAX(R_E_C_N_O_) + 1 FROM ERPPROD..SBC010 WITH (NOLOCK)), 1)
+						FROM ERPPROD..SC2010 A WITH (NOLOCK)
+						INNER JOIN ERPPROD..SB1010 BO WITH (NOLOCK)
+							ON BO.B1_FILIAL = A.C2_FILIAL
+							AND BO.B1_COD = @PRODUTO
+							AND BO.D_E_L_E_T_ = ''
+						INNER JOIN ERPPROD..SB1010 BR WITH (NOLOCK)
+							ON BR.B1_FILIAL = A.C2_FILIAL
+							AND BR.B1_COD = @PRODUTOREF
+							AND BR.D_E_L_E_T_ = ''
+						WHERE A.D_E_L_E_T_ = ''
+							AND A.C2_OP = @OP
+
+						PRINT '06 INCLUSÃO DE REFUGO'
+						PRINT @REFUGO
+					END
+
+				IF @QTDEREFUGO = 0
+					BEGIN
+						-- PADRAO DE CAMPOS SD3
+						INSERT INTO ERPPROD..SD3010 (
+							D3_FILIAL, D3_TM, D3_COD, D3_XTIPPRR, D3_UM, D3_QUANT, D3_CF, D3_CONTA,
+							D3_LOCAL, D3_DOC, D3_EMISSAO, D3_GRUPO, D3_CUSTO1, D3_CC, D3_PARCTOT,
+							D3_NUMSEQ, D3_SEGUM, D3_QTSEGUM, D3_TIPO, D3_USUARIO, D3_CHAVE,
+							D3_IDENT, D3_STSERV, D3_MSBLQL, D3_EMPOP, D3_GARANTI, D3_XCUSTO1,
+							D3_XMOTIVO, R_E_C_N_O_
+						)
+						SELECT
+							X.D3_FILIAL,
+							X.D3_TM,
+							X.D3_COD,
+							X.D3_XTIPPRR,
+							X.D3_UM,
+							X.D3_QUANT,
+							X.D3_CF,
+							X.D3_CONTA,
+							X.D3_LOCAL,
+							X.D3_DOC,
+							X.D3_EMISSAO,
+							X.D3_GRUPO,
+							X.D3_CUSTO1,
+							X.D3_CC,
+							X.D3_PARCTOT,
+							X.D3_NUMSEQ,
+							X.D3_SEGUM,
+							X.D3_QTSEGUM,
+							X.D3_TIPO,
+							X.D3_USUARIO,
+							X.D3_CHAVE,
+							X.D3_IDENT,
+							X.D3_STSERV,
+							X.D3_MSBLQL,
+							X.D3_EMPOP,
+							X.D3_GARANTI,
+							X.D3_XCUSTO1,
+							X.D3_XMOTIVO,
+							ROW_NUMBER() OVER (ORDER BY X.D3_TM) + ISNULL((SELECT MAX(R_E_C_N_O_) FROM ERPPROD..SD3010 WITH (NOLOCK)), 0)
+						FROM (
+					-- ENTRADA DO REFUGO (TM 499 / CF DE4)
+					SELECT
+						A.C2_FILIAL D3_FILIAL,
+						'499' D3_TM,
+						@PRODUTOREF D3_COD,
+						'4' D3_XTIPPRR,
+						B.B1_UM D3_UM,
+						@REFUGO * @PESOREFUGO D3_QUANT,
+						'DE4' D3_CF,
+						B.B1_CONTA D3_CONTA,
+						@ARMAZEMREF D3_LOCAL,
+						@DOC D3_DOC,
+						@DIA D3_EMISSAO,
+						B.B1_GRUPO D3_GRUPO,
+						(@REFUGO * @PESOREFUGO) * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END D3_CUSTO1,
+						B.B1_CC D3_CC,
+						'P' D3_PARCTOT,
+						RIGHT(@DOC, 6) D3_NUMSEQ,
+						B.B1_SEGUM D3_SEGUM,
+						CASE
+							WHEN B.B1_SEGUM = '' THEN @REFUGO * @PESOREFUGO
+							ELSE
+							CASE
+								WHEN B.B1_TIPCONV = 'D' THEN
+								CASE
+									WHEN B.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+									ELSE (@REFUGO * @PESOREFUGO) / B.B1_CONV
+								END
+							ELSE (@REFUGO * @PESOREFUGO) *
+								CASE
+									WHEN B.B1_CONV = 0 THEN @REFUGO * @PESOREFUGO
+									ELSE B.B1_CONV
+								END
+							END
+						END D3_QTSEGUM,
+						'SU' D3_TIPO,
+						'CONV PI EM SUC' D3_USUARIO,
+						'E0' D3_CHAVE,
+						RIGHT(@DOC, 6) D3_IDENT,
+						'1' D3_STSERV,
+						'2' D3_MSBLQL,
+						'N' D3_EMPOP,
+						'N' D3_GARANTI,
+						(@REFUGO * @PESOREFUGO) * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END D3_XCUSTO1,
+						'TRANSF REFUGO AUTO - ENTRADA' D3_XMOTIVO
+					FROM ERPPROD..SC2010 A WITH (NOLOCK)
+					INNER JOIN ERPPROD..SB1010 B WITH (NOLOCK)
+						ON A.C2_FILIAL = B.B1_FILIAL
+						AND B.B1_COD = @PRODUTOREF
+						AND B.D_E_L_E_T_ = ''
+					INNER JOIN ERPPROD..SB2010 C WITH (NOLOCK)
+						ON A.C2_FILIAL = C.B2_FILIAL
+						AND C.B2_COD = @PRODUTOREF
+						AND C.B2_LOCAL = @ARMAZEMREF
+						AND C.D_E_L_E_T_ = ''
+					WHERE A.D_E_L_E_T_ = ''
+						AND A.C2_OP = @OP
+
+					UNION ALL
+
+					-- SAIDA DO REFUGO (TM 999 / CF RE4)
+					SELECT
+						A.C2_FILIAL D3_FILIAL,
+						'999' D3_TM,
+						@PRODUTO D3_COD,
+						'4' D3_XTIPPRR,
+						B.B1_UM D3_UM,
+						@REFUGO D3_QUANT,
+						'RE4' D3_CF,
+						B.B1_CONTA D3_CONTA,
+						@ARMAZEM D3_LOCAL,
+						@DOC D3_DOC,
+						@DIA D3_EMISSAO,
+						B.B1_GRUPO D3_GRUPO,
+						@REFUGO * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END D3_CUSTO1,
+						B.B1_CC D3_CC,
+						'P' D3_PARCTOT,
+						RIGHT(@DOC, 6) D3_NUMSEQ,
+						B.B1_SEGUM D3_SEGUM,
+						CASE
+							WHEN B.B1_SEGUM = '' THEN @REFUGO
+							ELSE
+							CASE
+								WHEN B.B1_TIPCONV = 'D' THEN
+								CASE
+									WHEN B.B1_CONV = 0 THEN @REFUGO
+									ELSE @REFUGO / B.B1_CONV
+								END
+							ELSE @REFUGO *
+								CASE
+									WHEN B.B1_CONV = 0 THEN @REFUGO
+									ELSE B.B1_CONV
+								END
+							END
+						END D3_QTSEGUM,
+						B.B1_TIPO D3_TIPO,
+						'CONV PI EM SUC' D3_USUARIO,
+						'E0' D3_CHAVE,
+						RIGHT(@DOC, 6) D3_IDENT,
+						'1' D3_STSERV,
+						'2' D3_MSBLQL,
+						'N' D3_EMPOP,
+						'N' D3_GARANTI,
+						@REFUGO * CASE WHEN B.B1_XCSTFAB = 0 THEN C.B2_CM1 ELSE B.B1_XCSTFAB END D3_XCUSTO1,
+						'TRANSF REFUGO AUTO - SAIDA' D3_XMOTIVO
+					FROM ERPPROD..SC2010 A WITH (NOLOCK)
+					INNER JOIN ERPPROD..SB1010 B WITH (NOLOCK)
+						ON A.C2_FILIAL = B.B1_FILIAL
+						AND A.C2_PRODUTO = B.B1_COD
+						AND B.D_E_L_E_T_ = ''
+					INNER JOIN ERPPROD..SB2010 C WITH (NOLOCK)
+						ON A.C2_FILIAL = C.B2_FILIAL
+						AND A.C2_PRODUTO = C.B2_COD
+						AND A.C2_LOCAL = C.B2_LOCAL
+						AND C.D_E_L_E_T_ = ''
+					WHERE A.D_E_L_E_T_ = ''
+						AND A.C2_OP = @OP
+				) X
+
+						SET @MSGRET = @MSGRET + CASE WHEN @MSGRET = '' THEN '' ELSE ' | ' END + '06 REFUGO NOVO INCLUIDO (SBC/SD3)'
+					END
+			END
+	END
+
+	IF @MSGRET <> ''
+		SELECT @MSGRET AS MSGRET
+
+/*
+sp_pcp_aponta_ordem_producao
+*/
+GO

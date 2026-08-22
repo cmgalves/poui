@@ -1,0 +1,40 @@
+exec sp_pcp_aponta_ordem_producao_por_item @OP = '21383701002',
+@PRODUTO = 'MSA01270269999',
+@ARMAZEM = '97',
+@APONTAR = 180,
+@ESTORNAR = 0,
+@REFUGO = 38;
+
+SELECT
+    B1_PESO,
+    *
+FROM
+    ERPPROD..SB1010
+WHERE
+    B1_COD = 'SUC010001';
+
+SELECT
+    * -- delete
+FROM
+    ERPPROD..SD3010
+WHERE
+    D3_OP = '21383701002'
+    AND D3_DOC <> '000000100'
+order by
+    R_E_C_N_O_;
+
+SELECT
+    * -- delete
+FROM
+    ERPPROD..SBC010
+WHERE
+    BC_NUMSEQ = '000100';
+
+SELECT
+    *
+FROM
+    SA2010
+WHERE
+    A2_NOME LIKE '%MAJIC%';
+
+    SELECT * FROM SE2010 WHERE E2_FORNECE = '006550';

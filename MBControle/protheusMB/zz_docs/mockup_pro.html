@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Custos</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --text-main: #333;
+            --text-light: #666;
+            --card-bg: #fff;
+
+            /* Cores de Status */
+            --status-green: #e0f2f1;
+            --border-green: #4caf50;
+            --status-red: #ffebee;
+            --border-red: #f44336;
+            --status-blue: #e3f2fd;
+            --border-blue: #2196f3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: #2c3e50;
+        }
+
+        button {
+            padding: 8px 16px;
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #1a252f;
+        }
+
+        /* Grid Responsivo - Padrão 4 por linha */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        /* Responsividade para Tablets e Celulares */
+        @media (max-width: 1024px) {
+            .grid-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Estilização dos Cards */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 6px solid #ccc;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .card-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .label {
+            color: var(--text-light);
+        }
+
+        .value {
+            font-weight: bold;
+        }
+
+        /* Classes Dinâmicas de Cores */
+        .card.status-green {
+            background-color: var(--status-green);
+            border-left-color: var(--border-green);
+        }
+
+        .card.status-red {
+            background-color: var(--status-red);
+            border-left-color: var(--border-red);
+        }
+
+        .card.status-blue {
+            background-color: var(--status-blue);
+            border-left-color: var(--border-blue);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1 id="page-title">Visão Geral de Produtos</h1>
+        <button id="btn-back" class="hidden">Voltar para Produtos</button>
+    </header>
+
+    <main id="main-view" class="grid-container"></main>
+    <main id="structure-view" class="grid-container hidden"></main>
+
+    <script>
+        // Simulação de Dados (Mock de uma API)
+        const mockData = [
+            {
+                id: 'P001',
+                nome: 'Módulo Principal',
+                custoPadrao: 100.00,
+                custoAtual: 102.00, // Dentro de +5% (Verde)
+                estrutura: [
+                    { id: 'C001', nome: 'Placa Base', custoPadrao: 40.00, custoAtual: 40.50 },
+                    { id: 'C002', nome: 'Processador', custoPadrao: 50.00, custoAtual: 51.00 },
+                    { id: 'C003', nome: 'Conectores', custoPadrao: 10.00, custoAtual: 10.50 }
+                ]
+            },
+            {
+                id: 'P002',
+                nome: 'Painel de Controle',
+                custoPadrao: 200.00,
+                custoAtual: 220.00, // Acima de +5% (Azul)
+                estrutura: [
+                    { id: 'C004', nome: 'Display LCD', custoPadrao: 150.00, custoAtual: 175.00 },
+                    { id: 'C005', nome: 'Cabo Flat', custoPadrao: 50.00, custoAtual: 45.00 }
+                ]
+            },
+            {
+                id: 'P003',
+                nome: 'Fonte de Alimentação',
+                custoPadrao: 80.00,
+                custoAtual: 72.00, // Abaixo de -5% (Vermelho)
+                estrutura: [
+                    { id: 'C006', nome: 'Transformador', custoPadrao: 50.00, custoAtual: 42.00 },
+                    { id: 'C007', nome: 'Capacitores', custoPadrao: 30.00, custoAtual: 30.00 }
+                ]
+            },
+            {
+                id: 'P004',
+                nome: 'Chassi Metálico',
+                custoPadrao: 150.00,
+                custoAtual: 148.00, // Dentro de -5% (Verde)
+                estrutura: [
+                    { id: 'C008', nome: 'Chapa de Aço', custoPadrao: 100.00, custoAtual: 98.00 },
+                    { id: 'C009', nome: 'Parafusos', custoPadrao: 50.00, custoAtual: 50.00 }
+                ]
+            },
+            {
+                id: 'P005',
+                nome: 'Cooler Industrial',
+                custoPadrao: 45.00,
+                custoAtual: 55.00, // Acima de +5% (Azul)
+                estrutura: []
+            }
+        ];
+
+        // Elementos do DOM
+        const mainView = document.getElementById('main-view');
+        const structureView = document.getElementById('structure-view');
+        const btnBack = document.getElementById('btn-back');
+        const pageTitle = document.getElementById('page-title');
+
+        // Formatação de Moeda
+        const formatarMoeda = (valor) => {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        };
+
+        // Lógica de determinação da cor do Card baseada na variação de 5%
+        const getStatusColorClass = (custoPadrao, custoAtual) => {
+            const limiteSuperior = custoPadrao * 1.05; // +5%
+            const limiteInferior = custoPadrao * 0.95; // -5%
+
+            if (custoAtual > limiteSuperior) {
+                return 'status-blue'; // Custo aumentou mais de 5%
+            } else if (custoAtual < limiteInferior) {
+                return 'status-red';  // Custo diminuiu mais de 5%
+            } else {
+                return 'status-green'; // Custo dentro da margem de +/- 5%
+            }
+        };
+
+        // Função para criar o HTML do Card
+        const criarCard = (item, isStructure = false) => {
+            const statusClass = getStatusColorClass(item.custoPadrao, item.custoAtual);
+            const card = document.createElement('div');
+            card.className = `card ${statusClass}`;
+
+            card.innerHTML = `
+                <div class="card-title">${item.id} - ${item.nome}</div>
+                <div class="card-info">
+                    <span class="label">Custo Padrão:</span>
+                    <span class="value">${formatarMoeda(item.custoPadrao)}</span>
+                </div>
+                <div class="card-info">
+                    <span class="label">Custo Atual:</span>
+                    <span class="value">${formatarMoeda(item.custoAtual)}</span>
+                </div>
+            `;
+
+            if (!isStructure && item.estrutura && item.estrutura.length > 0) {
+                card.addEventListener('click', () => abrirEstrutura(item));
+            } else if (!isStructure) {
+                card.style.cursor = 'default';
+                card.title = 'Este produto não possui estrutura vinculada.';
+            }
+
+            return card;
+        };
+
+        // Renderiza a lista principal de produtos
+        const renderizarProdutos = () => {
+            mainView.innerHTML = '';
+            mockData.forEach(produto => {
+                mainView.appendChild(criarCard(produto));
+            });
+            mainView.classList.remove('hidden');
+            structureView.classList.add('hidden');
+            btnBack.classList.add('hidden');
+            pageTitle.innerText = 'Visão Geral de Produtos';
+        };
+
+        // Renderiza a estrutura (componentes) do produto clicado
+        const abrirEstrutura = (produto) => {
+            structureView.innerHTML = '';
+            produto.estrutura.forEach(componente => {
+                structureView.appendChild(criarCard(componente, true));
+            });
+
+            mainView.classList.add('hidden');
+            structureView.classList.remove('hidden');
+            btnBack.classList.remove('hidden');
+            pageTitle.innerText = `Estrutura: ${produto.nome}`;
+        };
+
+        // Eventos
+        btnBack.addEventListener('click', renderizarProdutos);
+
+        // Inicialização
+        renderizarProdutos();
+    </script>
+</body>
+
+</html>

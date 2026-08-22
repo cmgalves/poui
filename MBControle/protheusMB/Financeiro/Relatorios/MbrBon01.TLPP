@@ -1,0 +1,89 @@
+#Include "Protheus.ch"
+
+User Function MbrBon01()
+
+Private cAlias :=''
+Private aStruc := {}
+Private oExcel
+Private cArquivo := GetTempPath()+'Relatorio_bonificacoes_'+Replace(FwGetUserName(RetCodUsr()),' ','')+'_'+DtoS(date())+'_'+Replace(Time(),':','')+'.xml'
+Private cPerg     := "TRBONI"
+Private oSay
+
+Pergunte(cPerg,.T.)
+
+/*If Empty(Funname())
+    MsgRun("Preparando Ambiente","Relatório B2B" , { || RPCSetEnv( '01', '02', ,,,, {}) } )
+EndIf*/
+
+FwMsgRun(,{|oSay| GrDados() },"Processando Dados","Aguarde o fim da execução...")
+
+GrDados()
+
+ExpPlan()
+
+Return()
+
+Static function GrDados()
+
+Local cQuery := ""
+
+cQuery += "SELECT C5_NUM PEDIDO, RTRIM(C5_VEND1)+' '+A3_NOME VENDEDOR, C5_CLIENT+C5_LOJACLI+' '+A1_NOME CLIENTE, "
+cQuery += "isnull(C5_XTPBONI+' '+(SELECT isnull(X5_DESCRI,' ') FROM SX5010 WHERE X5_TABELA = 'ZB' AND X5_CHAVE = C5_XTPBONI AND D_E_L_E_T_ = ' ' AND X5_FILIAL = '  '),'Nao Especificado')TIPO_BONIF, "
+cQuery += "C5_ZTOTPED VALOR_PEDIDO, "
+cQuery += "cast(C5_EMISSAO as date) EMISSAO, "
+cQuery += "cast((SELECT MAX(C9_DATALIB) FROM SC9010 WHERE C9_FILIAL = C5_FILIAL AND C9_PEDIDO = C5_NUM AND C9_NFISCAL !='         ' AND D_E_L_E_T_ = ' ') as date)DTFATURA "
+cQuery += "FROM SC5010 SC5, SA3010 SA3, SA1010 SA1 "
+cQuery += "WHERE C5_FILIAL = '01' " 
+cQuery += "AND (SELECT MAX(C9_DATALIB) FROM SC9010 WHERE C9_FILIAL = C5_FILIAL AND C9_PEDIDO = C5_NUM AND C9_NFISCAL !='         ' AND D_E_L_E_T_ = ' ')BETWEEN '"+Dtos(MV_PAR01)+"' AND '"+dtos(MV_PAR02)+"' "
+cQuery += "AND C5_ZZTPOPE = '04' "
+cQuery += "AND A1_FILIAL = '  ' "
+cQuery += "AND A3_FILIAL = '  ' "
+cQuery += "AND A3_COD = C5_VEND1 AND A1_COD = C5_CLIENT AND A1_LOJA = C5_LOJACLI "
+cAlias := MpSysOpenQuery(cquery)
+
+aStruc := (cAlias)->(dbStruct())
+
+Return()
+
+Static Function ExpPlan()
+
+lExcel := ApOleClient('MsExcel')
+
+//Criando o objeto que irá gerar o conteúdo do Excel
+oFWMsExcel := FWMsExcelEx():New()
+
+cWorkSheet := "Relatorio de Bonificações"
+cTable := "Dados"
+
+ //Aba 01
+oFWMsExcel:AddworkSheet(cWorkSheet) //Não utilizar número junto com sinal de menos. Ex.: 1-
+//Criando a Tabela
+oFWMsExcel:AddTable(cWorkSheet,cTable,.F.)
+
+
+For c:= 1 To Len(aStruc)
+    oFWMsExcel:AddColumn(cWorkSheet,cTable,aStruc[c][1],1,If(aStruc[c][2]=="N",2,1) ) //1 = Modo Texto
+Next c
+
+While !(cAlias)->(Eof())
+    aRow := {}
+    For l := 1 to Len(aStruc)
+        aAdd(arow,(cAlias)->(FieldGet(l)))
+    Next l
+    oFWMsExcel:AddRow(cWorkSheet, cTable, aRow)
+    (cAlias)->(dbSkip())
+EndDo
+(cAlias)->(dbCloseArea())
+
+oFWMsExcel:Activate()
+oFWMsExcel:GetXMLFile(cArquivo)
+
+//Abrindo o excel e abrindo o arquivo xml
+If lExcel
+    oFWMsExcel := MsExcel():New()           //Abre uma nova conexão com Excel
+    oFWMsExcel:WorkBooks:Open(cArquivo)     //Abre uma planilha
+    oFWMsExcel:SetVisible(.T.)              //Visualiza a planilha
+EndIf
+oFWMsExcel:Destroy()   
+
+Return()

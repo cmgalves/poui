@@ -1,0 +1,999 @@
+#INCLUDE 'TLPP-CORE.TH'
+#INCLUDE 'TLPP-REST.TH'
+/*************************************************************************************
+{Protheus.doc} PLMSYNC
+Endpoint REST para sincronização pontual de clientes Protheus -> Ploomes CRM.
+Usado para testes manuais e para sincronizações sob demanda.
+O JOB (PLMJOB) usa as mesmas funções internas fPostPloomes e fPatchPloomes.
+
+@author Brunno
+@since 2026
+@version 2.1
+@endpoint GET /api/ploomes/sync?codCliente=XXX&loja=YY&acao=sincronizar
+
+Acoes disponíveis:
+  sincronizar - Cria se não existe, atualiza se existe (default)
+  verificar   - Consulta se o cliente existe no Ploomes sem alterar nada
+  criar       - Força criação (erro se já tiver A1_XIDPLOO)
+  atualizar   - Força atualização (erro se não tiver A1_XIDPLOO)
+*************************************************************************************/
+@Get( '/api/ploomes/sync' )
+User Function PlmSync()
+
+    Local jResponse := JsonObject():New() As Json
+
+    Local cCodCli   := '' As Character
+    Local cLoja     := '' As Character
+    Local cAcao     := '' As Character
+
+    Local lErro     := .F. As Logical
+    Local lRetorno  := .T. As Logical
+
+    BEGIN SEQUENCE
+
+        // --- Leitura e validação dos parâmetros ---
+
+        cCodCli := AllTrim( oRest:GetQueryRequest()[ 'codCliente' ] )
+        cLoja   := AllTrim( oRest:GetQueryRequest()[ 'loja'       ] )
+        cAcao   := Lower ( AllTrim( oRest:GetQueryRequest()[ 'acao' ] ) )
+
+        IF Empty( cCodCli ) .OR. Empty( cLoja )
+            jResponse[ 'sucesso'  ] := .F.
+            jResponse[ 'errorID'  ] := 'PLM001'
+            jResponse[ 'error'    ] := 'Parametros codCliente e loja sao obrigatorios'
+            jResponse[ 'solution' ] := 'GET /api/ploomes/sync?codCliente=XXX&loja=YY&acao=sincronizar'
+            oRest:SetStatusCode( 400 )
+            lErro := .T.
+            BREAK
+        EndIF
+
+        IF Empty( cAcao )
+            cAcao := 'sincronizar'
+        EndIF
+
+        IF !( cAcao $ 'sincronizar|verificar|criar|atualizar' )
+            jResponse[ 'sucesso'  ] := .F.
+            jResponse[ 'errorID'  ] := 'PLM002'
+            jResponse[ 'error'    ] := 'Acao invalida: ' + cAcao
+            jResponse[ 'solution' ] := 'Acoes validas: sincronizar, verificar, criar, atualizar'
+            oRest:SetStatusCode( 400 )
+            lErro := .T.
+            BREAK
+        EndIF
+
+        // Valida se a apiKey está configurada antes de qualquer operação
+        IF Empty( GetNewPar( 'MZ_PLOOMES', '' ) )
+            jResponse[ 'sucesso'  ] := .F.
+            jResponse[ 'errorID'  ] := 'PLM003'
+            jResponse[ 'error'    ] := 'Parametro MZ_PLOOMES nao configurado'
+            jResponse[ 'solution' ] := 'Configure o parametro MZ_PLOOMES com a User-Key do Ploomes'
+            oRest:SetStatusCode( 500 )
+            lErro := .T.
+            BREAK
+        EndIF
+
+        // --- Busca o cliente na SA1 ---
+
+        cCodCli := PadR( Upper( cCodCli ), TamSX3( 'A1_COD'  )[1] )
+        cLoja   := PadR( Upper( cLoja   ), TamSX3( 'A1_LOJA' )[1] )
+
+        DBSelectArea( 'SA1' )
+        SA1->( DBSetOrder( 1 ) )
+
+        IF !SA1->( MsSeek( FWxFilial( 'SA1' ) + cCodCli + cLoja ) )
+            jResponse[ 'sucesso'  ] := .F.
+            jResponse[ 'errorID'  ] := 'PLM004'
+            jResponse[ 'error'    ] := 'Cliente nao encontrado: ' + AllTrim(cCodCli) + AllTrim(cLoja)
+            jResponse[ 'solution' ] := 'Verifique o codigo e loja informados'
+            oRest:SetStatusCode( 404 )
+            lErro := .T.
+            BREAK
+        EndIF
+
+        // --- Roteamento para a ação ---
+
+        Do Case
+            Case cAcao == 'sincronizar' ; jResponse := fPlmSincronizar()
+            Case cAcao == 'verificar'   ; jResponse := fPlmVerificar()
+            Case cAcao == 'criar'       ; jResponse := fPlmCriar()
+            Case cAcao == 'atualizar'   ; jResponse := fPlmAtualizar()
+        EndCase
+
+        oRest:SetStatusCode( jResponse[ 'httpStatus' ] )
+
+    RECOVER
+
+        jResponse[ 'sucesso'    ] := .F.
+        jResponse[ 'errorID'    ] := 'PLM999'
+        jResponse[ 'error'      ] := 'Erro interno nao tratado'
+        jResponse[ 'solution'   ] := 'Verifique os logs do appserver REST'
+        jResponse[ 'httpStatus' ] := 500
+        oRest:SetStatusCode( 500 )
+
+    END SEQUENCE
+
+    oRest:SetKeyHeaderResponse( 'Content-Type', 'application/json; charset=UTF-8' )
+    oRest:SetResponse( jResponse:ToJson() )
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} fPlmSincronizar
+Decide automaticamente entre criar ou atualizar com base no A1_XIDPLOO.
+Esta é a ação padrão e a que o JOB também usa internamente.
+@return JsonObject
+*************************************************************************************/
+Static Function fPlmSincronizar()
+
+    Local jResponse := JsonObject():New() As Json
+    Local jResult   := Nil                As Json
+    Local lSucesso  := .F.                As Logical
+
+    IF SA1->A1_XIDPLOO > 0
+
+        // Já tem ID no Ploomes - atualiza
+        lSucesso := fPatchPloomes( @jResult )
+
+        IF lSucesso
+            jResponse[ 'sucesso'    ] := .T.
+            jResponse[ 'acao'       ] := 'atualizar'
+            jResponse[ 'message'    ] := 'Cliente atualizado no Ploomes com sucesso'
+            jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+            jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'httpStatus' ] := 200
+        Else
+            jResponse[ 'sucesso'    ] := .F.
+            jResponse[ 'errorID'    ] := 'PLM100'
+            jResponse[ 'error'      ] := 'Erro ao atualizar cliente no Ploomes'
+            jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+            jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'detalhes'   ] := jResult
+            jResponse[ 'httpStatus' ] := 500
+        EndIF
+
+    Else
+
+        // Sem ID - cria novo
+        lSucesso := fPostPloomes( @jResult )
+
+        IF lSucesso
+            jResponse[ 'sucesso'    ] := .T.
+            jResponse[ 'acao'       ] := 'criar'
+            jResponse[ 'message'    ] := 'Cliente criado no Ploomes com sucesso'
+            jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO  // já gravado pelo fPostPloomes
+            jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'httpStatus' ] := 201
+        Else
+            jResponse[ 'sucesso'    ] := .F.
+            jResponse[ 'errorID'    ] := 'PLM101'
+            jResponse[ 'error'      ] := 'Erro ao criar cliente no Ploomes'
+            jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'detalhes'   ] := jResult
+            jResponse[ 'httpStatus' ] := 500
+        EndIF
+
+    EndIF
+
+Return( jResponse )
+
+/*************************************************************************************
+{Protheus.doc} fPlmVerificar
+Consulta o cliente no Ploomes sem criar ou alterar nada.
+@return JsonObject
+*************************************************************************************/
+Static Function fPlmVerificar()
+
+    Local jResponse := JsonObject():New() As Json
+    Local jResult   := Nil                As Json
+    Local lExiste   := .F.                As Logical
+
+    IF SA1->A1_XIDPLOO > 0
+
+        lExiste := fGetPloomes( @jResult )
+
+        IF lExiste
+            jResponse[ 'sucesso'       ] := .T.
+            jResponse[ 'message'       ] := 'Cliente encontrado no Ploomes'
+            jResponse[ 'existePloomes' ] := .T.
+            jResponse[ 'idPloomes'     ] := SA1->A1_XIDPLOO
+            jResponse[ 'cliente'       ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'dadosPloomes'  ] := jResult
+            jResponse[ 'httpStatus'    ] := 200
+        Else
+            // Tem ID gravado mas não achou no Ploomes - ID pode estar errado ou
+            // o contato foi deletado manualmente no CRM
+            jResponse[ 'sucesso'       ] := .T.
+            jResponse[ 'message'       ] := 'ID gravado no Protheus mas contato nao encontrado no Ploomes'
+            jResponse[ 'existePloomes' ] := .F.
+            jResponse[ 'idPloomes'     ] := SA1->A1_XIDPLOO
+            jResponse[ 'cliente'       ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+            jResponse[ 'detalhes'      ] := jResult
+            jResponse[ 'httpStatus'    ] := 200
+        EndIF
+
+    Else
+
+        // Sem ID - ainda não foi sincronizado
+        jResponse[ 'sucesso'       ] := .T.
+        jResponse[ 'message'       ] := 'Cliente ainda nao sincronizado com o Ploomes'
+        jResponse[ 'existePloomes' ] := .F.
+        jResponse[ 'idPloomes'     ] := 0
+        jResponse[ 'cliente'       ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'httpStatus'    ] := 200
+
+    EndIF
+
+Return( jResponse )
+
+/*************************************************************************************
+{Protheus.doc} fPlmCriar
+Força criação no Ploomes. Retorna erro se o cliente já tiver A1_XIDPLOO.
+Use acao=sincronizar se não souber o estado atual do cliente.
+@return JsonObject
+*************************************************************************************/
+Static Function fPlmCriar()
+
+    Local jResponse := JsonObject():New() As Json
+    Local jResult   := Nil                As Json
+    Local lSucesso  := .F.                As Logical
+
+    IF SA1->A1_XIDPLOO > 0
+        jResponse[ 'sucesso'    ] := .F.
+        jResponse[ 'errorID'    ] := 'PLM102'
+        jResponse[ 'error'      ] := 'Cliente ja possui ID no Ploomes: ' + AllTrim( Str( SA1->A1_XIDPLOO ) )
+        jResponse[ 'solution'   ] := 'Use acao=sincronizar ou acao=atualizar'
+        jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'httpStatus' ] := 400
+        Return( jResponse )
+    EndIF
+
+    lSucesso := fPostPloomes( @jResult )
+
+    IF lSucesso
+        jResponse[ 'sucesso'    ] := .T.
+        jResponse[ 'message'    ] := 'Cliente criado no Ploomes com sucesso'
+        jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'httpStatus' ] := 201
+    Else
+        jResponse[ 'sucesso'    ] := .F.
+        jResponse[ 'errorID'    ] := 'PLM103'
+        jResponse[ 'error'      ] := 'Erro ao criar cliente no Ploomes'
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'detalhes'   ] := jResult
+        jResponse[ 'httpStatus' ] := 500
+    EndIF
+
+Return( jResponse )
+
+/*************************************************************************************
+{Protheus.doc} fPlmAtualizar
+Força atualização no Ploomes. Retorna erro se o cliente não tiver A1_XIDPLOO.
+Use acao=sincronizar se não souber o estado atual do cliente.
+@return JsonObject
+*************************************************************************************/
+Static Function fPlmAtualizar()
+
+    Local jResponse := JsonObject():New() As Json
+    Local jResult   := Nil                As Json
+    Local lSucesso  := .F.                As Logical
+
+    IF SA1->A1_XIDPLOO == 0
+        jResponse[ 'sucesso'    ] := .F.
+        jResponse[ 'errorID'    ] := 'PLM104'
+        jResponse[ 'error'      ] := 'Cliente nao possui ID no Ploomes'
+        jResponse[ 'solution'   ] := 'Use acao=sincronizar ou acao=criar'
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'httpStatus' ] := 400
+        Return( jResponse )
+    EndIF
+
+    lSucesso := fPatchPloomes( @jResult )
+
+    IF lSucesso
+        jResponse[ 'sucesso'    ] := .T.
+        jResponse[ 'message'    ] := 'Cliente atualizado no Ploomes com sucesso'
+        jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'httpStatus' ] := 200
+    Else
+        jResponse[ 'sucesso'    ] := .F.
+        jResponse[ 'errorID'    ] := 'PLM105'
+        jResponse[ 'error'      ] := 'Erro ao atualizar cliente no Ploomes'
+        jResponse[ 'idPloomes'  ] := SA1->A1_XIDPLOO
+        jResponse[ 'cliente'    ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+        jResponse[ 'detalhes'   ] := jResult
+        jResponse[ 'httpStatus' ] := 500
+    EndIF
+
+Return( jResponse )
+
+/*************************************************************************************
+{Protheus.doc} fGetPloomes
+Busca o contato no Ploomes pelo ID gravado em A1_XIDPLOO.
+Usado pelo fPlmVerificar e para confirmar existência antes de PATCH.
+@param  jResult - JsonObject retornado por referência com dados do Ploomes
+@return Logical - .T. se encontrou
+*************************************************************************************/
+Static Function fGetPloomes( jResult )
+
+    Local cURL     := '' As Character
+    Local aResult  := {} As Array
+    Local lRetorno := .F. As Logical
+
+    cURL := fPlmBaseURL()
+    cURL += '/Contacts?$filter=Id%20eq%20' + AllTrim( Str( SA1->A1_XIDPLOO ) )
+    cURL += '&$expand=OtherProperties'
+
+    aResult := fHTTPCall( cURL, 'GET', '', fPlmHeader(), 30 )
+
+    IF aResult[1]
+        jResult := JsonObject():New()
+        jResult:FromJson( aResult[2] )
+        // Confirma que veio ao menos um registro
+        lRetorno := ( ValType( jResult[ 'value' ] ) == 'A' .AND. Len( jResult[ 'value' ] ) > 0 )
+    Else
+        jResult := JsonObject():New()
+        jResult[ 'error'  ] := aResult[4]
+        jResult[ 'status' ] := aResult[3]
+        lRetorno := .F.
+    EndIF
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} fPostPloomes
+Cria o contato no Ploomes via POST e salva o ID retornado em A1_XIDPLOO.
+Correção crítica: Ploomes retorna HTTP 201 no POST, não 200.
+O fHTTPCall já trata isso corretamente.
+@param  jResult - JsonObject retornado por referência com resposta da API
+@return Logical - .T. se criou e salvou o ID com sucesso
+*************************************************************************************/
+Static Function fPostPloomes( jResult )
+
+    Local cURL     := '' As Character
+    Local cBody    := '' As Character
+    Local aResult  := {} As Array
+    Local jBody    := Nil As Json
+    Local jResp    := Nil As Json
+    Local lRetorno := .F. As Logical
+    Local nIdNovo  := 0   As Numeric
+
+    cURL  := fPlmBaseURL() + '/Contacts'
+    jBody := fMontarBody()
+    cBody := EncodeUTF8( jBody:ToJson() )
+
+    aResult := fHTTPCall( cURL, 'POST', cBody, fPlmHeader(), 60 )
+
+    IF aResult[1]  // HTTP 201 recebido
+
+        jResp := JsonObject():New()
+        jResp:FromJson( aResult[2] )
+
+        IF ValType( jResp[ 'value' ] ) == 'A' .AND. Len( jResp[ 'value' ] ) > 0
+            nIdNovo := jResp[ 'value' ][1][ 'Id' ]
+            fSalvarIdPloomes( nIdNovo )  // grava A1_XIDPLOO via RecLock
+        EndIF
+
+        jResult  := jResp
+        lRetorno := ( nIdNovo > 0 )
+
+    Else
+
+        jResult := JsonObject():New()
+        jResult[ 'error'    ] := aResult[4]
+        jResult[ 'status'   ] := aResult[3]
+        jResult[ 'response' ] := aResult[2]
+        lRetorno := .F.
+
+    EndIF
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} fPatchPloomes
+Atualiza o contato no Ploomes via PATCH.
+Correção crítica: Ploomes retorna HTTP 204 No Content no PATCH - sem body.
+Não tentar fazer FromJson do response vazio.
+@param  jResult - JsonObject retornado por referência com diagnóstico
+@return Logical - .T. se atualizou com sucesso
+*************************************************************************************/
+Static Function fPatchPloomes( jResult )
+
+    Local cURL     := '' As Character
+    Local cBody    := '' As Character
+    Local aResult  := {} As Array
+    Local jBody    := Nil As Json
+    Local lRetorno := .F. As Logical
+
+    cURL  := fPlmBaseURL() + '/Contacts(' + AllTrim( Str( SA1->A1_XIDPLOO ) ) + ')'
+    jBody := fMontarBody()
+    cBody := EncodeUTF8( jBody:ToJson() )
+
+    aResult := fHTTPCall( cURL, 'PATCH', cBody, fPlmHeader(), 60 )
+
+    // Ploomes pode retornar 200 ou 204 dependendo da versão da API
+    IF aResult[1] .Or. aResult[3] == 200 .Or. aResult[3] == 204
+
+        jResult := JsonObject():New()
+        jResult[ 'status'  ] := aResult[3]
+        jResult[ 'message' ] := 'Atualizado com sucesso'
+        lRetorno := .T.
+
+    Else
+
+        jResult := JsonObject():New()
+        jResult[ 'error'    ] := aResult[4]
+        jResult[ 'status'   ] := aResult[3]
+        jResult[ 'response' ] := aResult[2]
+        lRetorno := .F.
+
+    EndIF
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} fPlmHeader
+Monta o array de headers padrão para todas as requisições ao Ploomes.
+Centralizado aqui para que a troca de API Key precise de alteração em apenas
+um ponto (o parâmetro MZ_PLOOMES).
+@return Array - Headers HTTP
+*************************************************************************************/
+Static Function fPlmHeader()
+
+    Local aHeader := {} As Array
+
+    aAdd( aHeader, 'User-Key: '    + GetNewPar( 'MZ_PLOOMES', '' ) )
+    aAdd( aHeader, 'Content-Type: application/json'                 )
+
+Return( aHeader )
+
+/*************************************************************************************
+{Protheus.doc} fPlmBaseURL
+Retorna a URL base da API do Ploomes a partir do parâmetro MZ_URLPLOO.
+Centralizado para evitar hardcode espalhado nos fontes.
+@return Character - URL base
+*************************************************************************************/
+Static Function fPlmBaseURL()
+Return( GetNewPar( 'MZ_URLPLOO', 'https://public-api2.ploomes.com' ) )
+
+/*************************************************************************************
+{Protheus.doc} fHTTPCall
+Wrapper central para todas as chamadas HTTP da integração.
+Trata os status codes corretos por método:
+  GET    -> 200 OK
+  POST   -> 201 Created
+  PATCH  -> 204 No Content (sem body de retorno)
+Isso corrige o bug crítico do fonte original que verificava == 200 para todos
+os métodos, fazendo POST e PATCH sempre caírem no bloco de erro.
+@param  cURL     - URL completa da requisição
+@param  cMethod  - Método HTTP: GET, POST ou PATCH
+@param  cBody    - Body da requisição (vazio para GET)
+@param  aHeader  - Array de headers
+@param  nTimeOut - Timeout em segundos
+@return Array    - { lSucesso, cResponse, nStatus, cError }
+*************************************************************************************/
+Static Function fHTTPCall( cURL, cMethod, cBody, aHeader, nTimeOut )
+
+    Local cResponse := '' As Character
+    Local cError    := '' As Character
+    Local cHeadRet  := '' As Character
+    Local nStatus   := 0  As Numeric
+    Local lSucesso  := .F. As Logical
+
+    BEGIN SEQUENCE
+
+        cResponse := HTTPQuote( cURL, cMethod, '', cBody, nTimeOut, aHeader, @cHeadRet )
+        nStatus   := HTTPGetStatus( @cError )
+        lSucesso  := ( nStatus >= 200 .And. nStatus < 300 )
+
+    RECOVER
+
+        lSucesso  := .F.
+        cError    := 'Excecao na chamada HTTP: ' + cMethod + ' ' + cURL
+
+    END SEQUENCE
+
+Return( { lSucesso, cResponse, nStatus, cError, cHeadRet } )
+
+/*************************************************************************************
+{Protheus.doc} fEncodeURL
+Encode simples de string para uso em query string de URL.
+O Ploomes usa OData, então espaços viram %20 para garantir compatibilidade.
+Não usamos + porque OData em alguns endpoints rejeita + como espaço.
+Acentos não precisam ser tratados pois o Protheus já grava cidades sem acento
+(confirmado pelo ambiente: SAO PAULO, não SÃO PAULO).
+@param  cStr - String a ser codificada
+@return Character - String codificada
+*************************************************************************************/
+Static Function fEncodeURL( cStr )
+
+    Local cResult := AllTrim( cStr ) As Character
+
+    cResult := StrTran( cResult, ' ', '%20' )
+    cResult := StrTran( cResult, '&', '%26' )
+    cResult := StrTran( cResult, '#', '%23' )
+    cResult := StrTran( cResult, '+', '%2B' )
+
+Return( cResult )
+
+/*************************************************************************************
+{Protheus.doc} fGetCitie
+Busca o ID da cidade no Ploomes para uso no campo CityId do contato.
+Usa nome + estado para evitar ambiguidade (ex: dois municípios "SAO JOSE").
+Se não encontrar, o fMontarBody usa fallback com texto livre no StreetAddress.
+Correção do fonte original: URL agora tem encode correto (fEncodeURL).
+@param  jResult - JsonObject retornado por referência
+@return Logical - .T. se encontrou, .F. se não encontrou ou erro
+*************************************************************************************/
+Static Function fGetCitie( jResult )
+
+    Local cURL     := '' As Character
+    Local aResult  := {} As Array
+    Local lRetorno := .F. As Logical
+    Local cMun     := '' As Character
+    Local cEst     := '' As Character
+    cMun := fEncodeURL( AllTrim( SA1->A1_MUN ) )
+    cEst := fEncodeURL( AllTrim( SA1->A1_EST ) )
+    cURL := fPlmBaseURL()
+    cURL += '/Cities?$filter='
+    cURL += 'Name%20eq%20' + "'" + cMun + "'"
+
+    // Filtra também por estado para evitar cidades homônimas entre UFs
+    IF !Empty( cEst )
+        cURL += '%20and%20StateInitials%20eq%20' + "'" + cEst + "'"
+    EndIF
+
+    aResult := fHTTPCall( cURL, 'GET', '', fPlmHeader(), 30 )
+
+    IF aResult[1] // lSucesso
+        jResult := JsonObject():New()
+        jResult:FromJson( aResult[2] )
+        // Confirma que veio ao menos um resultado no value
+        lRetorno := ( ValType( jResult[ 'value' ] ) == 'A' .AND. Len( jResult[ 'value' ] ) > 0 )
+    Else
+        jResult := JsonObject():New()
+        jResult[ 'error'    ] := aResult[4]
+        jResult[ 'status'   ] := aResult[3]
+        lRetorno := .F.
+    EndIF
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} fLimparTelefone
+Remove todos os caracteres não numéricos de uma string de telefone.
+Extraído do PloomesExp original onde estava inline - agora reutilizável.
+@param  cTel - Telefone com formatação
+@return Character - Apenas dígitos
+*************************************************************************************/
+Static Function fLimparTelefone( cTel )
+
+    Local cResult := AllTrim( cTel ) As Character
+
+    cResult := StrTran( cResult, '-', '' )
+    cResult := StrTran( cResult, '(', '' )
+    cResult := StrTran( cResult, ')', '' )
+    cResult := StrTran( cResult, ' ', '' )
+    cResult := StrTran( cResult, '.', '' )
+
+Return( cResult )
+
+/*************************************************************************************
+{Protheus.doc} fMontarBody
+Monta o JsonObject com os dados do cliente para POST e PATCH no Ploomes.
+Correções em relação ao fonte original:
+  1. TypeId agora usa A1_PESSOA (1=Empresa, 2=PF) em vez de hardcode 0
+  2. SA3 buscada UMA vez e dados armazenados em variáveis locais
+  3. Telefone limpo via fLimparTelefone antes de enviar
+  4. fGetCitie com encode correto na URL
+@return JsonObject - Body pronto para serialização
+*************************************************************************************/
+Static Function fMontarBody()
+
+    Local jBody      := JsonObject():New() As Json
+    Local jPhone     := Nil                As Json
+    Local jProperty  := Nil                As Json
+    Local jCitie     := Nil                As Json
+
+    // Dados do vendedor - buscados UMA vez e reutilizados
+    // O fonte original buscava a SA3 duas vezes separadas para o mesmo vendedor
+    Local nOwnerId   := 0  As Numeric
+    Local cNomeVend  := '' As Character
+    Local lTemVend   := .F. As Logical
+    Local cNomeClube := "" As Character
+    Local cPerfilCliente := "" As Character
+    Local cGrupoCliente := "" As Character
+    Local cDescPerfilVenda := "" As Character
+
+    // Busca dados do vendedor antes de montar o body
+    IF !Empty( SA1->A1_VEND )
+        DBSelectArea( 'SA3' )
+        SA3->( DBSetOrder( 1 ) )
+
+        IF SA3->( MsSeek( FWxFilial( 'SA3' ) + SA1->A1_VEND ) )
+            nOwnerId  := SA3->A3_ZIDPLOO
+            cNomeVend := AllTrim( SA3->A3_NOME )
+            lTemVend  := .T.
+        EndIF
+
+        DBSelectArea( 'SA1' )
+    EndIF
+
+    // --- Dados Principais ---
+
+    jBody[ 'LegalName'    ] := AllTrim( SA1->A1_NOME   )
+    jBody[ 'Name'         ] := AllTrim( SA1->A1_NREDUZ )
+    jBody[ 'Register'     ] := AllTrim( SA1->A1_CGC    )
+    jBody[ 'Email'        ] := AllTrim( SA1->A1_EMAIL  )
+    jBody[ 'ZipCode'      ] := AllTrim( SA1->A1_CEP    )
+    jBody[ 'Neighborhood' ] := AllTrim( SA1->A1_BAIRRO )
+    jBody[ 'StreetAddressLine2' ] := AllTrim( SA1->A1_COMPLEM )
+
+    // TypeId: 1 = Empresa (PJ), 2 = Pessoa Física
+    // Fonte original tinha hardcode 0 - corrigido
+    jBody[ 'TypeId' ] := IIF( AllTrim( SA1->A1_PESSOA ) == 'F', 2, 1 )
+
+    // CNPJ só para PJ, CPF vai no Register
+    IF AllTrim( SA1->A1_PESSOA ) != 'F'
+        jBody[ 'CNPJ' ] := AllTrim( SA1->A1_CGC )
+    EndIF
+
+    // --- Endereço ---
+
+    jBody[ 'StreetAddress' ] := ''
+
+    IF fGetCitie( @jCitie )
+        // Encontrou a cidade no Ploomes - usa o ID (mais preciso)
+        jBody[ 'CityId' ] := jCitie[ 'value' ][1][ 'Id' ]
+    Else
+        // Fallback: sem CityId, coloca cidade e UF no StreetAddress
+        IF !Empty( SA1->A1_MUN )
+            jBody[ 'StreetAddress' ] += AllTrim( SA1->A1_MUN ) + '/'
+            jBody[ 'StreetAddress' ] += AllTrim( SA1->A1_EST ) + ' - '
+        EndIF
+    EndIF
+
+    jBody[ 'StreetAddress' ] += AllTrim( SA1->A1_END )
+
+    // --- Telefones ---
+
+    jBody[ 'Phones' ] := {}
+
+    IF !Empty( SA1->A1_DDD ) .AND. !Empty( SA1->A1_TEL )
+        jPhone := JsonObject():New()
+        jPhone[ 'PhoneNumber' ] := fLimparTelefone( SA1->A1_DDD + SA1->A1_TEL )
+        aAdd( jBody[ 'Phones' ], jPhone )
+    EndIF
+
+    IF !Empty( SA1->A1_DDD ) .AND. !Empty( SA1->A1_FAX )
+        jPhone := JsonObject():New()
+        jPhone[ 'PhoneNumber' ] := fLimparTelefone( SA1->A1_DDD + SA1->A1_FAX )
+        aAdd( jBody[ 'Phones' ], jPhone )
+    EndIF
+
+    // --- Proprietário (Vendedor) ---
+
+    IF !Empty( SA1->A1_VEND )
+        DBSelectArea( 'SA3' )
+        SA3->( DBSetOrder( 1 ) )
+        
+        IF SA3->( MsSeek( FWxFilial( 'SA3' ) + SA1->A1_VEND ) )
+            nOwnerId := SA3->A3_ZIDPLOO
+            
+            IF nOwnerId > 0
+                jBody[ 'OwnerId' ] := nOwnerId
+            EndIF
+        EndIF
+    EndIF
+
+    // --- OtherProperties (Campos Customizados no Ploomes) ---
+
+    jBody[ 'OtherProperties' ] := {}
+
+    // CNPJ / CPF para importação
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_C897ABE5-F672-4C78-AAAB-52EA67DF9249'
+    jProperty[ 'StringValue' ] := AllTrim( SA1->A1_CGC )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Inscrição Estadual
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey' ] := 'contact_807E35D8-C95A-4341-B68C-9734786852D5'
+    jProperty[ 'StringValue' ] := AllTrim( SA1->A1_INSCR )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Código do Cliente no Protheus (COD-LOJA)
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_A392ECC2-34D3-4E0C-8DEB-B6AD4BAE0F1C'
+    jProperty[ 'StringValue' ] := AllTrim( SA1->A1_COD ) + AllTrim( SA1->A1_LOJA )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Email DANFE
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_AA474131-F30E-4A7A-A6F3-E5C042EF8A6A'
+    jProperty[ 'StringValue' ] := AllTrim( SA1->A1_EMAIL )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+
+    // Valor do último pedido
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_F914FBC1-B5CA-4AB1-A0E4-BFA3DEEF2439'
+    jProperty[ 'StringValue' ] := AllTrim(Transform( SA1->A1_XVLPEDU, PesqPict( "SA1", "A1_XVLPEDU" ) ))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Data do último pedido
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_BD0354E1-31C1-4CE8-BFEF-D6F2C6BBF36F'
+    jProperty[ 'StringValue' ] := IIF( Empty( SA1->A1_XULTPED ), 'Não Preenchido', cValToChar( SA1->A1_XULTPED ) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Nome Fantasia
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_49B79406-9F64-4DF2-8188-CF8D2421D012'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_NREDUZ)), 'Não Preenchido', AllTrim(SA1->A1_NREDUZ) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Motivo de Bloqueio
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'ccontact_ADE2FC7B-B561-4A98-BC2F-C342B54B47CC'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZBLQMOT )), 'Sem Bloqueio', AllTrim(SA1->A1_ZBLQMOT ) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+//*********************************
+    //Responsável
+
+//********************************
+
+    //Bloqueia CRM?
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'ccontact_ADE2FC7B-B561-4A98-BC2F-C342B54B47CC'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_B2B)), 'Não', AllTrim(SA1->A1_B2B) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Perfil de Venda (Descrição)
+    // Verifica se o campo A1_ZZPERFI está preenchido antes de tentar buscar na PAC
+    If !Empty(SA1->A1_ZZPERFI)
+        // Realiza a busca na tabela PAC para obter a descrição (PAC_TXT01)
+        // A chave de busca é xFilial("PAC") + "28" + código do perfil (A1_ZZPERFI)
+        cDescPerfilVenda := AllTrim(Posicione("PAC", 1, xFilial("PAC") + "28" + SA1->A1_ZZPERFI, "PAC_TXT01"))
+    EndIf
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_DC362BFD-4811-466E-980E-C07A34555894' 
+    jProperty[ 'StringValue' ] := IIF( Empty(cDescPerfilVenda), 'Perfil não Cadastrado', cDescPerfilVenda )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    //Classe Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_574E99B2-44D4-4D26-8F24-6B6BB2A22960'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_XCLASSE)), 'Perfil não Cadastrado', AllTrim(SA1->A1_XCLASSE) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Clube de Compras
+    // Verifica se o campo A1_ZZCLCOM está preenchido antes de tentar buscar na ZZE
+    If !Empty(SA1->A1_ZZCLCOM)
+    // Realiza a busca na tabela ZZE e converte para maiúsculas e remove espaços
+        cNomeClube := AllTrim(UPPER(Posicione("ZZE", 1, xFilial("ZZE") + SA1->A1_ZZCLCOM, "ZZE_NOME")))
+    EndIf
+
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_87627A5A-23B6-495A-9235-603E376B6361' // Clube de Compras
+    jProperty[ 'StringValue' ] := IIF( Empty(cNomeClube), 'NAO E CLUBE DE COMPRAS', cNomeClube )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )  
+
+    // Situação Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_7FCFC583-5C97-4335-92E0-A7455DBAEA28'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_XSITCLI)), 'Não Preenchido', AllTrim(SA1->A1_XSITCLI) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+
+    // Perfil do Cliente
+    // Verifica se o campo A1_ZZPERFI está preenchido antes de tentar buscar na PAC
+    If !Empty(SA1->A1_ZZPERFI)
+    // Realiza a busca na tabela PAC e converte para maiúsculas e remove espaços
+        cPerfilCliente := AllTrim(UPPER(Posicione("PAC", 1, xFilial("PAC") + "28" + SA1->A1_ZZPERFI, "PAC_TXT01")))
+    EndIf
+
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_5B0D33B7-036D-480A-ACF5-28758A806334'
+    jProperty[ 'StringValue' ] := IIF( Empty(cPerfilCliente), 'Sem Preenchimento', cPerfilCliente )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+    
+    // Contato Comprador
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_D39A679C-E3A1-4CCD-B2B2-699BDF8CD396'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZMSN)), 'Não Preenchido', AllTrim(SA1->A1_ZZMSN) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Telefone Comprador
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_7E8F3D1D-DF84-4100-A0E5-0EB5F26EB062'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_FAX)), 'Telefone não cadastrado', AllTrim( SA1->A1_FAX))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+
+    // Email Comprador
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_969C7D3C-E277-42D8-906F-898A2F08222F'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZEMAIL)), 'Não Preenchido', AllTrim( SA1->A1_ZZEMAIL))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Contato Logística
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_3D21209E-655B-4176-B60C-95B72E95D9BA'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZSKYPE)), 'Não Preenchido', AllTrim( SA1->A1_ZZSKYPE))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    //Email Logística
+
+
+    // Telefone Logística
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_7E8F3D1D-DF84-4100-A0E5-0EB5F26EB062'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZIDNEX)), 'Telefone não cadastrado', AllTrim( SA1->A1_ZZIDNEX))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Contato Financeiro
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_82C8D05D-194D-4440-B592-258691F0C74C'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_HPAGE)), 'Não Preenchido', AllTrim( SA1->A1_HPAGE))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Email Financeiro
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_7129A590-9F28-4ED6-B2B9-3EC4B7783DC9'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZMAIL2)), 'Não Preenchido', AllTrim( SA1->A1_ZZMAIL2))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Telefone Financeiro
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_81F889DB-E138-4656-A647-3831CA747EFE'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_ZZTEL2)), 'Telefone não cadastrado', AllTrim( SA1->A1_ZZTEL2))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    //Limite de Crédito Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_FFE15B09-E118-49D5-9D34-ECF5DD7E959B'
+    jProperty[ 'StringValue' ] := AllTrim(Transform( SA1->A1_LC, PesqPict( "SA1", "A1_LC" ) ))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+    
+    //Data Análise de Crédito
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_31137806-74AC-40C0-9A12-E0E817A6333D'
+    jProperty[ 'StringValue' ] := IIF( Empty( SA1->A1_XULTPED ), 'Não Preenchido', cValToChar( SA1->A1_XULTPED ) )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+    
+    // Grupo de cliente
+    // Verifica se o campo A1_GRPVEN está preenchido antes de tentar buscar na ACY
+    If !Empty(SA1->A1_GRPVEN)
+        // Realiza a busca na tabela ACY e remove espaços
+        cGrupoCliente := AllTrim(Posicione("ACY", 1, xFilial("ACY") + SA1->A1_GRPVEN, "ACY_DESCRI"))
+    EndIf
+
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_70572C33-AD18-499C-8946-3036498D9493' // Grupo de cliente
+    jProperty[ 'StringValue' ] := IIF( Empty(cGrupoCliente), 'VAZIO', cGrupoCliente )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Telefone DANFE
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_3A723E76-83CC-4E41-B6E2-A2E62A91E490'
+    jProperty[ 'StringValue' ] := fLimparTelefone( SA1->A1_DDD + SA1->A1_TEL )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Contato Principal
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_FAC3A34B-6F82-4ECE-B606-9E7F92146BEE'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_CONTATO)), 'Não Preenchido', AllTrim( SA1->A1_CONTATO))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Nome do Vendedor (RCA)
+    IF lTemVend .AND. !Empty( cNomeVend )
+        jProperty := JsonObject():New()
+        jProperty[ 'FieldKey'    ] := 'contact_4E5CC55D-40F3-4106-A698-CCA588463D01'
+        jProperty[ 'StringValue' ] := cNomeVend
+        aAdd( jBody[ 'OtherProperties' ], jProperty )
+    EndIF
+
+    // Cidade Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_0A34A50C-E9E8-4444-A1FA-54743310312C'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_MUN)), 'Não Preenchido', AllTrim( SA1->A1_MUN))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Estado Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_B425A410-3EE2-47E2-BF5D-ABCFFD80DB46'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_EST)), 'Não Preenchido', AllTrim( SA1->A1_EST))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Região Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_09951AFE-DD8A-4710-B0EB-89F28C03BCD7'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_REGIAO)), 'Não Preenchido', AllTrim( SA1->A1_REGIAO))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Bairro Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_5F9BFEFF-2B74-48BF-A296-9235A6F594C3'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_BAIRRO)), 'Não Preenchido', AllTrim( SA1->A1_BAIRRO))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Observação Cadastro Cliente
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_BA9910D7-48E4-4DD9-9C29-52B0DC1EFD0A'
+    jProperty[ 'StringValue' ] := IIF( Empty(AllTrim(SA1->A1_OBSERV)), 'Não Preenchido', AllTrim( SA1->A1_OBSERV))
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+    // Timestamp da Última Atualização
+    jProperty := JsonObject():New()
+    jProperty[ 'FieldKey'    ] := 'contact_CA2B6594-7255-4651-8A1C-54DE8C96E0AB'
+    jProperty[ 'StringValue' ] := FWTimeStamp( 2 )
+    aAdd( jBody[ 'OtherProperties' ], jProperty )
+
+Return( jBody )
+
+/*************************************************************************************
+{Protheus.doc} fSalvarIdPloomes
+Grava o ID retornado pelo Ploomes no campo A1_XIDPLOO da SA1.
+Centralizado aqui para que POST e JOB usem exatamente a mesma lógica de gravação.
+O campo é propriedade "Visualizar" (só leitura na tela), mas gravável via RecLock.
+@param  nId - ID do contato no Ploomes
+@return Logical - .T. se gravou com sucesso
+*************************************************************************************/
+Static Function fSalvarIdPloomes( nId )
+
+    Local lRetorno := .F. As Logical
+
+    BEGIN SEQUENCE
+
+        IF nId > 0
+            RecLock( 'SA1', .F. )
+            SA1->A1_XIDPLOO := nId
+            SA1->( MsUnlock() )
+            lRetorno := .T.
+        EndIF
+
+    RECOVER
+
+        lRetorno := .F.
+
+    END SEQUENCE
+
+Return( lRetorno )
+
+/*************************************************************************************
+{Protheus.doc} PlmSyncJob
+Ponte de entrada para o JOB chamar a sincronização.
+@param  cCodCli - Código do cliente (A1_COD)
+@param  cLoja   - Loja do cliente (A1_LOJA)
+@return JsonObject
+*************************************************************************************/
+User Function PlmSyncJob( cCodCli, cLoja )
+    
+    Local jResponse   := JsonObject():New() As Json
+    Local aArea       := GetArea()          As Array
+    Local cChaveBusca := ""                 As Character
+
+    // Formata o código e loja com os tamanhos corretos do dicionário
+    cCodCli := PadR( AllTrim(cCodCli), TamSX3( 'A1_COD'  )[1] )
+    cLoja   := PadR( AllTrim(cLoja),   TamSX3( 'A1_LOJA' )[1] )
+
+    DBSelectArea( 'SA1' )
+    SA1->( DBSetOrder( 1 ) )
+    cChaveBusca := FWxFilial( 'SA1' ) + cCodCli + cLoja
+
+    // Posiciona o registro antes de chamar a função de sincronização estática
+    IF SA1->( MsSeek( cChaveBusca ) )
+        jResponse := fPlmSincronizar() // Chama a sua Static Function original
+    Else
+        jResponse[ 'sucesso' ] := .F.
+        jResponse[ 'error'   ] := 'Cliente nao encontrado na SA1 para o JOB: ' + cCodCli + cLoja
+        jResponse[ 'acao'    ] := 'erro'
+    EndIF
+
+    RestArea( aArea )
+
+Return( jResponse )

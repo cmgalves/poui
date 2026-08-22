@@ -1,0 +1,391 @@
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "TOPCONN.CH"
+#include "tbiconn.ch"
+
+/*
+================================================================================================
+= Programa: MBPONR01
+= Criado por: Ligia Marra
+= Data: 28/03/2024
+= Descricao: Relatorio para analise de Horario Previsto x Realizado
+= Desenvolvido Por: MarraConsultoria                    
+================================================================================================
+*/
+
+User Function MBPONR01
+LOCAL aArea := GetArea()
+Local cEnter := CHR(13)
+
+Private WCPERG := 'MBPONR01'
+Private cStartPath 	:= ""
+Private cQueryS,cQuery0,cQueryO
+Private oFWExcel  	:= FWMsExcelEx():New()
+Private cPasta    	:= 'Previsto x Realizado'
+Private cTabela
+
+cTabela   := "Relação de Previsto x Realizado"
+
+If ! Pergunte(WCPERG,.T.)
+	Return(Nil)
+Endif
+
+WcMsg1 := "!!!Aguarde. Relatório de Horário Previsto vs. Realizado em Processamento.!!!"
+If Substr(Time(),1,2) <= "12"
+	WcMsg:= "Bom Dia "+Substr(cUsuario,7,15)+WcMsg1
+Else
+	If Substr(Time(),1,2) <= "18"
+		WcMsg:= "Boa Tarde "+Substr(cUsuario,7,15)+WcMsg1
+	Else
+		WcMsg:= "Boa Noite "+Substr(cUsuario,7,15)+WcMsg1
+	Endif
+Endif
+oFWExcel:AddworkSheet(cPasta)
+oFWExcel:AddTable(cPasta,cTabela,.F.)
+
+If MV_PAR10 == 1
+	WcAlias    := "P8"
+	WcAlisaApo := "PC"
+Else
+	WcAlias := "PG"
+	WcAlisaApo := "PH"
+Endif
+
+
+cQueryR := " SELECT Count(*) nTotal "+cEnter
+cQueryS := " SELECT "+cEnter
+cQueryS += " * "+cEnter
+cQuery0 := " FROM "+cEnter
+cQuery0 += " (    "+cEnter
+cQuery0 += "   SELECT
+cQuery0 += "     RA_FILIAL											TMP_FILIAL  "+cEnter
+cQuery0 += "     ,RA_MAT											TMP_MAT "+cEnter
+cQuery0 += "     ,RA_NOME											TMP_NOME "+cEnter
+cQuery0 += "     ,RJ_DESC											TMP_FUNCAO "+cEnter
+cQuery0 += "     ,(PJ_HRTOTAL-PJ_HRSINT1)							TMP_HRSTRN "+cEnter
+cQuery0 += "     ,"+WcAlias+"_DATAAPO										TMP_DATA "+cEnter
+cQuery0 += "     ,DATEPART(DAY, Convert(DateTime,"+WcAlias+"_DATAAPO,103)) 	TMP_DIA "+cEnter
+cQuery0 += "     ,"+WcAlias+"_HORA											TMP_HORA "+cEnter
+cQuery0 += "     ,"+WcAlias+"_CC												TMP_CC "+cEnter
+cQuery0 += "     ,CTT_DESC01										TMP_DESCCC "+cEnter
+//cQuery0 += "     ,'GESTOR'											TMP_GESTOR "+cEnter
+cQuery0 += "     ,(Select (CASE WHEN MAX(RA_NOME) IS NULL THEN Space(40) ELSE MAX(RA_NOME) END)  From (SELECT * FROM (SELECT RA_CIC,RA_NOME FROM "+RetSQLName("SRA")+" Y010 WHERE Y010.D_E_L_E_T_ = '' ) AS YYY) XXX WHERE XXX.RA_CIC = 'XXXX'/*SRA.RA_RESPON*/)  AS TMP_GESTOR "+cEnter
+cQuery0 += "     ,"+WcAlias+"_TPMARCA								  		TMP_TPMARC "+cEnter
+cQuery0 += "     ,"+WcAlias+"_DATA									  		TMP_DTMARC "+cEnter
+cQuery0 += "     ,"+WcAlias+"_PAPONTA TMP_PAPONT "+cEnter
+cQuery0 += "     ,"+WcAlias+"_ORDEM TMP_ORDEM "+cEnter
+cQuery0 += "		,(SELECT  count(*) FROM " + RetSQLName("S"+WcAlisaApo+"")+" S"+WcAlisaApo+" "+cEnter
+cQuery0 += "  			INNER JOIN "+RetSqlName("SP9")+"  SP9 ON SP9.D_E_L_E_T_ = '' AND (P9_FILIAL = "+WcAlisaApo+"_FILIAL OR P9_FILIAL = '' ) AND P9_CODIGO = "+WcAlisaApo+"_PD  AND P9_IDPON IN ('029A','038N') "+cEnter
+cQuery0 += "  			WHERE S"+WcAlisaApo+".D_E_L_E_T_ ='' AND "+WcAlisaApo+"_FILIAL = "+WcAlias+"_FILIAL AND "+WcAlisaApo+"_MAT  = "+WcAlias+"_MAT AND "+WcAlisaApo+"_DATA = "+WcAlias+"_DATAAPO) TMP_INTJOR "+cEnter
+
+cQuery0 += "		,(SELECT  count(*) FROM " + RetSQLName("S"+WcAlisaApo+"")+" S"+WcAlisaApo+" "+cEnter
+cQuery0 += "  			INNER JOIN "+RetSqlName("SP9")+" SP9 ON SP9.D_E_L_E_T_ = '' AND (P9_FILIAL = "+WcAlisaApo+"_FILIAL OR P9_FILIAL = '' ) AND P9_CODIGO = "+WcAlisaApo+"_PD  AND P9_CODIGO IN ('103','203') "+cEnter
+cQuery0 += "  			WHERE S"+WcAlisaApo+".D_E_L_E_T_ ='' AND "+WcAlisaApo+"_FILIAL = "+WcAlias+"_FILIAL AND "+WcAlisaApo+"_MAT  = "+WcAlias+"_MAT AND "+WcAlisaApo+"_DATA = "+WcAlias+"_DATAAPO) TMP_AUSFOL "+cEnter
+
+cQuery0 += "		,(SELECT  count(*) FROM " + RetSQLName("S"+WcAlisaApo+"")+" S"+WcAlisaApo+" "+cEnter
+cQuery0 += "  			INNER JOIN "+RetSqlName("SP9")+" SP9 ON SP9.D_E_L_E_T_ = '' AND (P9_FILIAL = "+WcAlisaApo+"_FILIAL OR P9_FILIAL = '' ) AND P9_CODIGO = "+WcAlisaApo+"_PD AND P9_CLASEV = '01' "+cEnter
+cQuery0 += "  			INNER JOIN "+RetSqlName("SP4")+" SP4 ON SP4.D_E_L_E_T_ = '' AND (P4_FILIAL = "+WcAlisaApo+"_FILIAL OR P4_FILIAL = '' ) AND (P4_CODAUT = "+WcAlisaApo+"_PD OR P4_CODNAUT = "+WcAlisaApo+"_PD ) AND P4_TIPO IN ('2','6') "+cEnter
+cQuery0 += "  			WHERE S"+WcAlisaApo+".D_E_L_E_T_ ='' AND "+WcAlisaApo+"_FILIAL = "+WcAlias+"_FILIAL AND "+WcAlisaApo+"_MAT  = "+WcAlias+"_MAT AND "+WcAlisaApo+"_DATA = "+WcAlias+"_DATAAPO) TMP_HREFOL "+cEnter
+
+cQuery0 += "     FROM " + RetSQLName("SRA")+" SRA "+cEnter
+cQuery0 += "     INNER JOIN " + RetSQLName("S"+WcAlias+"")+" S"+WcAlias+" ON S"+WcAlias+".D_E_L_E_T_ ='' AND "+WcAlias+"_FILIAL = RA_FILIAL	AND "+WcAlias+"_MAT = RA_MAT "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_FILIAL  >= '"+Alltrim(MV_PAR01)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_FILIAL  <= '"+Alltrim(MV_PAR02)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_MAT 	 >= '"+Alltrim(MV_PAR03)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_MAT	 <= '"+Alltrim(MV_PAR04)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_CC 	 >= '"+Alltrim(MV_PAR05)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_CC		 <= '"+Alltrim(MV_PAR06)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_DATAAPO >= '"+dTos(MV_PAR07)+"' "+cEnter
+cQuery0 += "  	 AND  "+WcAlias+"_DATAAPO <= '"+dTos(MV_PAR08)+"' "+cEnter
+cQuery0 += "     AND "+WcAlias+"_TPMCREP <> 'D' "+cEnter
+cQuery0 += "     INNER JOIN " + RetSQLName("SRJ")+" SRJ ON SRJ.D_E_L_E_T_ ='' AND RJ_FILIAL = "+IF(Empty(xFilial("SRJ")),"''",'RA_FILIAL')+"			AND RJ_FUNCAO = RA_CODFUNC "+cEnter
+cQuery0 += "     INNER JOIN " + RetSQLName("SPJ")+" SPJ ON SPJ.D_E_L_E_T_ ='' AND PJ_FILIAL = "+IF(Empty(xFilial("SPJ")),"''",'RA_FILIAL')+"			AND PJ_TURNO = RA_TNOTRAB "+cEnter
+cQuery0 += "     AND PJ_DIA = DATEPART(WEEKDAY, Convert(DateTime,"+WcAlias+"_DATAAPO,103)) "+cEnter
+cQuery0 += "     AND    PJ_SEMANA ='01' "+cEnter
+cQuery0 += "     INNER JOIN " + RetSQLName("CTT")+" CTT  ON CTT.D_E_L_E_T_ ='' AND CTT_FILIAL = "+IF(Empty(xFilial("CTT")),"''",'RA_FILIAL')+" AND CTT_CUSTO = "+WcAlias+"_CC  "+cEnter
+cQuery0 += "  Where "+cEnter
+cQuery0 += "  SRA.D_E_L_E_T_='' "+cEnter
+cQuery0 += "  ) AS XXX"+cEnter
+//cQuery0 += "  WHERE TMP_FILIAL ='"+xFilial("SRA")+"'"+cEnter
+Do Case
+	Case MV_PAR09 == 1
+		cQueryO := " Order by TMP_FILIAL,TMP_MAT,TMP_DATA,TMP_DTMARC,TMP_PAPONT,TMP_ORDEM "+cEnter //Matricula
+	Case MV_PAR09 == 2
+		cQueryO := " Order by TMP_FILIAL,TMP_NOME,TMP_DATA,TMP_DTMARC,TMP_PAPONT,TMP_ORDEM "+cEnter //Nome
+	Case MV_PAR09 == 3
+		cQueryO := " Order by TMP_FILIAL,TMP_CC,TMP_DATA,TMP_DTMARC,TMP_PAPONT,TMP_ORDEM "+cEnter //Centro de Custo
+	Case MV_PAR09 == 4
+		cQueryO := " Order by TMP_FILIAL,TMP_GESTOR,TMP_MAT,TMP_DATA,TMP_DTMARC,TMP_PAPONT,TMP_ORDEM "+cEnter //Gestor
+EndCase
+
+If Select("TMPPONC") > 0 
+	dbSelectArea("TMPPONC") 
+	DbCloseArea()
+EndIf
+
+//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
+//³ Processa Query SQL                                           ³
+//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+Memowrite(WcPerg+"A.sql",cQueryR+cQuery0)
+TCQUERY cQueryR+cQuery0 NEW ALIAS "TMPPONC"  
+
+nProc := 0
+nProcT := TMPPONC->nTotal
+ProcRegua(nProcT)
+
+Processa({|| Processa_MBPONR01(nProc,nProcT)},"Processando Horário Previsto x Realizado")
+RestArea(aArea)
+
+Return
+
+
+/*
+================================================================================================
+= Programa: Processa_MBPONR01
+= Criado por: Fábio Bizerra Florêncio
+= Data: 28/03/2024
+= Descricao: Chamada para processamento
+= Desenvolvido Por: MarraConsultoria                    
+================================================================================================
+*/
+Static Function Processa_MBPONR01(nProc,nProcT)
+Local aValores
+Local lGExcel 		:= .F.
+Local cArq 			:= ""
+
+dbSelectArea("TMPPONC") 
+DbCloseArea()
+
+If Select("TMPPON") > 0 
+	dbSelectArea("TMPPON") 
+	DbCloseArea()
+EndIf
+Memowrite(WcPerg+"B.sql",cQueryS+cQuery0+cQueryO)
+TCQUERY cQueryS+cQuery0+cQueryO NEW ALIAS "TMPPON"  
+DbSelectArea("TMPPON")
+DBGoTop()
+MakeDir("C:\TEMP\")
+cArq := "C:\TEMP\HRSPrevista_Realizada_"+dtos(date())+"_"+Substr(time(),1,2)+Substr(time(),4,2)+".xml"
+
+oFWExcel:AddColumn(cPasta,cTabela,'Filial',2,1) 					//Coluna A
+oFWExcel:AddColumn(cPasta,cTabela,'Matricula',2,1)					//Coluna B
+oFWExcel:AddColumn(cPasta,cTabela,'Nome',2,1)						//Coluna C
+oFWExcel:AddColumn(cPasta,cTabela,'Funcao',2,1)						//Coluna D
+oFWExcel:AddColumn(cPasta,cTabela,'Horas de Trabalho',3,2)			//Coluna E
+oFWExcel:AddColumn(cPasta,cTabela,'Data Apontamento',2,4)			//Coluna F
+oFWExcel:AddColumn(cPasta,cTabela,'Dia da Semana',2,1)				//Coluna G
+oFWExcel:AddColumn(cPasta,cTabela,'Hora Realizada',2,1)				//Coluna H
+oFWExcel:AddColumn(cPasta,cTabela,'Horas Primeira Jornada',3,2)		//Coluna I
+oFWExcel:AddColumn(cPasta,cTabela,'Horas Segunda Jornada',3,2)		//Coluna J
+oFWExcel:AddColumn(cPasta,cTabela,'Horas Terceira Jornada',3,2)		//Coluna K	
+oFWExcel:AddColumn(cPasta,cTabela,'Horas Quarta Jornada',3,2)		//Coluna L
+oFWExcel:AddColumn(cPasta,cTabela,'Somatoria',3,2)					//Coluna M
+oFWExcel:AddColumn(cPasta,cTabela,'Adicional Noturno',3,2)			//Coluna N
+oFWExcel:AddColumn(cPasta,cTabela,'Analise 1',2,1)					//Coluna O
+oFWExcel:AddColumn(cPasta,cTabela,'Analise 2',2,1)					//Coluna P
+oFWExcel:AddColumn(cPasta,cTabela,'Codigo',2,1)						//Coluna Q
+oFWExcel:AddColumn(cPasta,cTabela,'Centro de Custo',2,1)			//Coluna R
+oFWExcel:AddColumn(cPasta,cTabela,'Gestor',2,1)						//Coluna S
+
+Do While ! TMPPON->(Eof()) 
+	aValores := {}
+	AADD(aValores,TMPPON->TMP_FILIAL) //A
+	AADD(aValores,TMPPON->TMP_MAT) //B
+	AADD(aValores,TMPPON->TMP_NOME) //C
+	AADD(aValores,TMPPON->TMP_FUNCAO) //D
+	AADD(aValores,TMPPON->TMP_HRSTRN) //E
+	AADD(aValores,Dtoc(sTod(TMPPON->TMP_DATA))) //F
+	AADD(aValores,DiaSemana(sTod(TMPPON->TMP_DATA))) //G
+	WcChk := TMPPON->(TMP_FILIAL+TMP_MAT+TMP_DATA)
+	WcHrs 	 := ""
+	WcCC	 := TMPPON->TMP_CC
+	WcDescCC := TMPPON->TMP_DESCCC
+	WcGestor := TMPPON->TMP_GESTOR
+	WnIntJor := TMPPON->TMP_INTJOR
+	WnAusFol := TMPPON->TMP_AUSFOL
+	WnHrEFol := TMPPON->TMP_HREFOL
+	WcAnalUs1:= ""
+	WcAnalUs2:= ""
+	WnH1E := 0
+	WnH1S := 0
+	WnH2E := 0
+	WnH2S := 0
+	WnH3E := 0
+	WnH3S := 0
+	WnH4E := 0
+	WnH4S := 0
+	
+	WdD1E := cTod("  /  /  ")
+	WdD1S := cTod("  /  /  ")
+	WdD2E := cTod("  /  /  ")
+	WdD2S := cTod("  /  /  ")
+	WdD3E := cTod("  /  /  ")
+	WdD3S := cTod("  /  /  ")
+	WdD4E := cTod("  /  /  ")
+	WdD4S := cTod("  /  /  ")
+	WnMarc := 1
+	Do While ! TMPPON->(Eof()) .AND. WcChk == TMPPON->(TMP_FILIAL+TMP_MAT+TMP_DATA)
+		IncProc("Seleção dados em "+TransForm(Round((nProc++/nProcT)*100,2),"@) 9999.99")+" %")
+		WcHrs 	 += If(Empty(WcHrs),"","|")+StrZero(NORound(TMPPON->TMP_HORA,0),2)+":"+StrZero((TMPPON->TMP_HORA-NOROUND(TMPPON->TMP_HORA,0))*100,2,0)
+		WdDtMarc := sTod(TMPPON->TMP_DTMARC)
+		Do Case
+			Case WnMarc == 1
+				WnH1E := TMPPON->TMP_HORA
+				WdD1E := WdDtMarc
+			Case WnMarc == 2
+				WnH1S := TMPPON->TMP_HORA
+				WdD1S := WdDtMarc
+			Case WnMarc == 3
+				WnH2E := TMPPON->TMP_HORA
+				WdD2E := WdDtMarc
+			Case WnMarc == 4
+				WnH2S := TMPPON->TMP_HORA
+				WdD2S := WdDtMarc
+			Case WnMarc == 5
+				WnH3E := TMPPON->TMP_HORA
+				WdD3E := WdDtMarc
+			Case WnMarc == 6
+				WnH3S := TMPPON->TMP_HORA
+				WdD3S := WdDtMarc
+			Case WnMarc == 7
+				WnH4E := TMPPON->TMP_HORA
+				WdD4E := WdDtMarc
+			Case WnMarc == 8
+				WnH4S := TMPPON->TMP_HORA
+				WdD4S := WdDtMarc
+		EndCase
+		WnMarc++
+		TMPPON->(DbSkip())
+	Enddo
+	//H=Marcação realizada (Se tiver no Protheus vai gerar no relatório) Arquivo SP8
+	AADD(aValores,WcHrs) //H
+	//
+	//I=Quantidade de Horas da Primeira Jornada realizada (Primeira saída - Primeira Entrada)
+	nHorasTot := 0
+	nHorasNot := 0
+	lNoturno := .F.
+	WnColI:= 0
+	If WnH1E <> 0 .AND. WnH1S <> 0
+		WnColI := fCalHoras(WdD1E,WnH1E,WdD1S,WnH1S,@nHorasTot,@nHorasNot,lNoturno)
+		AADD(aValores,TransForm(WnColI,"@ 99999999999999.99")) //I
+	else
+		AADD(aValores,'') //I
+	Endif
+	//
+	//J=Quantidade de Horas da Segunda Jornada realizada (Segunda saída - Segunda Entrada)
+	nHorasTot := 0
+	nHorasNot := 0
+	lNoturno := .F.
+	WnColJ := 0
+	If WnH2E <> 0 .AND. WnH2S <> 0
+		WnColJ := fCalHoras(WdD2E,WnH2E,WdD2S,WnH2S,@nHorasTot,@nHorasNot,lNoturno)
+		AADD(aValores,TransForm(WnColJ,"@ 99999999999999.99")) //J
+	else
+		AADD(aValores,'') //J
+	Endif
+	//
+	//K=Quantidade de Horas da Terceria Jornada realizada (Terceira saída - Terceira Entrada)
+	nHorasTot := 0
+	nHorasNot := 0
+	lNoturno := .F.
+	WnColK := 0
+	If WnH3E <> 0 .AND. WnH3S <> 0
+		WnColK := fCalHoras(WdD3E,WnH3E,WdD3S,WnH3S,@nHorasTot,@nHorasNot,lNoturno)
+		AADD(aValores,TransForm(WnColK,"@ 99999999999999.99")) //K
+	else
+		AADD(aValores,'') //K
+	Endif
+	//
+	//L=Quantidade de Horas da Quarta Jornada realizada (Quarta saída - Quarta Entrada)
+	nHorasTot := 0
+	nHorasNot := 0
+	lNoturno := .F.
+	WnColL := 0
+	If WnH4E <> 0 .AND. WnH4S <> 0
+		WnColL := fCalHoras(WdD4E,WnH4E,WdD4S,WnH4S,@nHorasTot,@nHorasNot,lNoturno)
+		AADD(aValores,TransForm(WnColL,"@ 99999999999999.99")) //L
+	else
+		AADD(aValores,'') //L
+	Endif
+	
+	//M=Somatória das horas das Colunas I + J
+	WnColM := 0
+	WnColM := SomaHoras( WnColM , WnColI)
+	WnColM := SomaHoras( WnColM , WnColJ)
+	WnColM := SomaHoras( WnColM , WnColK)
+	WnColM := SomaHoras( WnColM , WnColL)
+	
+
+	AADD(aValores,TransForm(WnColM,"@ 99999999999999.99")) //M
+
+	WnColN := 0.00
+	If WnColK <= 0
+		nHorasTot := 0
+		nHorasNot := 0
+		lNoturno := .F.
+		If WnH1S <> 0 .AND. WnH2E <> 0
+			WnColN := fCalHoras(WdD1S,WnH1S,WdD2E,WnH2E,@nHorasTot,@nHorasNot,lNoturno)
+			AADD(aValores,TransForm(WnColN,"@ 99999999999999.99")) //N
+		else
+			AADD(aValores,'') //N
+		Endif
+	Else
+		AADD(aValores,'') //N
+	Endif
+
+	If WnColN == 0
+		WcAnalUs1 := "Jornada sem intervalo"
+	Endif
+	
+	If WnColM > TMPPON->TMP_HRSTRN
+		If Empty(WcAnalUs1)
+			WcAnalUs1 := "Excesso de Jornada"
+		Else
+			WcAnalUs1 += "|Excesso de Jornada"
+		Endif
+	Endif
+	If WnIntJor > 0
+		If Empty(WcAnalUs1)
+			WcAnalUs1 := "InterJornada"
+		Else
+			WcAnalUs1 += "|InterJornada"
+		Endif
+	Endif
+	If WnAusFol > 0
+		If Empty(WcAnalUs1)
+			WcAnalUs1 := "Ausencia de Folga"
+		Else
+			WcAnalUs1 += "|Ausencia de Folga"
+		Endif
+	Endif
+	If WnHrEFol > 0
+		If Empty(WcAnalUs1)
+			WcAnalUs1 := "HE Feriado"
+		Else
+			WcAnalUs1 += "|HE Feriado"
+		Endif
+	Endif
+
+	AADD(aValores,WcAnalUs1) //O
+	AADD(aValores,WcAnalUs2) //P
+	AADD(aValores,WcCC) //Q
+	AADD(aValores,WcDescCC) //R
+	AADD(aValores,WcGestor) //S
+	oFWExcel:AddRow(cPasta,cTabela,  aValores)
+
+	lGExcel := .T.
+Enddo
+
+If lGExcel
+	oFWExcel:Activate()
+	oFWExcel:GetXMLFile(cArq)
+	If ApOleClient('MsExcel')
+		oExcelApp:= MsExcel():New()
+		oExcelApp:SetVisible(.T.)
+		oExcelApp:WorkBooks:Open(cArq)
+	EndIf
+
+Endif	
+oFWExcel := Nil
+dbSelectArea("TMPPON") 
+DbCloseArea()
+Return Nil

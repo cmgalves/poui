@@ -1,0 +1,14 @@
+#Include 'Protheus.ch'
+
+
+
+User function MBCTADP(cTipo)
+    Local cRet
+
+    If cTipo == "D"
+        cRet := IIF(SRZ->RZ_VAL > 0 ,if(CTT->CTT_TPCONT == "1",SRV->RV_ZZPRODU,if(CTT->CTT_TPCONT == "2",SRV->RV_ZZTREXP,if(CTT->CTT_TPCONT == "3",SRV->RV_ZZCMLTE,SRV->RV_ZZADMIN))),if(CTT->CTT_TPCONT == "1",SRV->RV_ZZCREDI,if(CTT->CTT_TPCONT == "2",SRV->RV_ZZCCLOG,if(CTT->CTT_TPCONT == "3",SRV->RV_ZZCCCOM,SRV->RV_ZZCCADM))))
+    Else
+        cRet := IIF(SRZ->RZ_VAL > 0 ,if(CTT->CTT_TPCONT == "1",SRV->RV_ZZCREDI,if(CTT->CTT_TPCONT == "2",SRV->RV_ZZCCLOG,if(CTT->CTT_TPCONT == "3",SRV->RV_ZZCCCOM,SRV->RV_ZZCCADM))),if(CTT->CTT_TPCONT == "1",SRV->RV_ZZPRODU,if(CTT->CTT_TPCONT == "2",SRV->RV_ZZTREXP,if(CTT->CTT_TPCONT == "3",SRV->RV_ZZCMLTE,SRV->RV_ZZADMIN))))
+    Endif
+
+Return cRet

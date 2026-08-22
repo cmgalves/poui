@@ -1,0 +1,181 @@
+#INCLUDE 'PROTHEUS.CH'
+#INCLUDE 'TLPP-REST.TH'
+#INCLUDE 'TOTVS.CH'
+#DEFINE PLM_PARAM_LAST_RUN "MV_PLMLAST" 
+#DEFINE PLM_BATCH_SIZE     1          
+#DEFINE PLM_SLEEP_MS       1200         
+
+/*************************************************************************************
+{Protheus.doc} PLMJOB
+JOB para sincronização periódica de clientes Protheus -> Ploomes CRM.
+*************************************************************************************/
+User Function PLMJOB()
+
+    Local dUltimaExec    := GetNewPar( PLM_PARAM_LAST_RUN, "" ) As Character 
+    Local dExecucaoAtual := DtoS( Date() )                      As Character 
+    Local aArea          := GetArea()                           As Array     
+    Local aClientesProc  := {}                                  As Array   
+    Local cChaveCli      := ""                                  As Character
+    Local nContClientes  := 0                                   As Numeric
+    Local nContCriados   := 0                                   As Numeric
+    Local nContAtualizados := 0                                 As Numeric
+    Local nContErros     := 0                                   As Numeric
+    Local nI             := 0                                   As Numeric 
+    Local jResponse      := JsonObject():New()                  As Json
+    Local nHandleLog     := 0                                   As Numeric 
+    Local cCodCli        := ""                                  As Character
+    Local cLoja          := ""                                  As Character
+    Local nQtdAIF        := 0                                   As Numeric
+    Local cLogFileName   := "PLMJOB_" + DtoS(Date()) + ".LOG"   As Character 
+    Local cQuerySA1      := ""                                  As Character
+    Local cQueryAIF      := ""                                  As Character 
+    Local cAliasTRB      := GetNextAlias()                      As Character
+    Local cAliasAIF      := GetNextAlias()                      As Character 
+    Local nTamA1Cod      := TamSX3('A1_COD')[1]                 As Numeric
+    Local nTamA1Loja     := TamSX3('A1_LOJA')[1]                As Numeric
+
+    // Cria/Abre log diário (Append)
+    If !File(cLogFileName)
+        nHandleLog := FCreate( cLogFileName, 0 )
+    Else
+        nHandleLog := FOpen( cLogFileName, 1 ) 
+        FSeek(nHandleLog, 0, 2) 
+    EndIf
+
+    LogMessage( "--------------------------------------------------", nHandleLog )
+    LogMessage( "Inicio do JOB em: " + FWTimeStamp(2), nHandleLog )
+    LogMessage( "Ultima execucao registrada: " + IIF( Empty(dUltimaExec), "N/A (primeira execucao)", dUltimaExec ), nHandleLog )
+    LogMessage( "Data da execucao atual: " + dExecucaoAtual, nHandleLog )
+
+    // Para a primeira execução varrer o passado recente
+    IF Empty( dUltimaExec )
+        dUltimaExec := "20240101" 
+        LogMessage( "Parametro " + PLM_PARAM_LAST_RUN + " vazio. Inicializando com " + dUltimaExec, nHandleLog )
+    EndIf
+
+    // --- 1. Coleta clientes alterados da tabela AIF via Embedded SQL ---
+    LogMessage( "Coletando clientes alterados da tabela AIF via SQL...", nHandleLog )
+    
+    // BLINDAGEM DA QUERY: O TOPCONN resolve a data sem aspas dependendo do BD, mas 
+    // a sintaxe universal no Protheus prefere aspas simples para literais de string em DTOS
+    cQueryAIF := " SELECT AIF_CODIGO, AIF_LOJA, MAX(AIF_DATA) AS MAX_DATA "
+    cQueryAIF += " FROM " + RetSQLName("AIF") + " AIF "
+    cQueryAIF += " WHERE AIF.AIF_FILIAL = '" + FWxFilial("AIF") + "' "
+    cQueryAIF += " AND AIF.AIF_TABELA = 'SA1' "
+    cQueryAIF += " AND AIF.AIF_DATA >= '" + dUltimaExec + "' "
+    cQueryAIF += " AND AIF.D_E_L_E_T_ = ' ' "
+    cQueryAIF += " GROUP BY AIF_CODIGO, AIF_LOJA "
+
+    cQueryAIF := ChangeQuery(cQueryAIF)
+    dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQueryAIF ), cAliasAIF, .F., .T. )
+
+    While !(cAliasAIF)->(Eof())
+        // BLINDAGEM NA LEITURA: Garante o tamanho certo para não falhar na concatenação e extração
+        cChaveCli := PadR(AllTrim((cAliasAIF)->AIF_CODIGO), nTamA1Cod) + PadR(AllTrim((cAliasAIF)->AIF_LOJA), nTamA1Loja)
+        
+        IF AScan( aClientesProc, {|x| x == cChaveCli } ) == 0
+            AAdd( aClientesProc, cChaveCli )
+        EndIf
+        
+        (cAliasAIF)->(DbSkip())
+    EndDo
+
+    (cAliasAIF)->(DbCloseArea())
+    
+    nQtdAIF := Len(aClientesProc)
+    LogMessage( "  -> " + Str(nQtdAIF) + " clientes alterados encontrados na AIF.", nHandleLog )
+
+    // --- 2. Coleta clientes novos da tabela SA1 via Embedded SQL ---
+    LogMessage( "Coletando clientes novos da tabela SA1 via SQL...", nHandleLog )
+    
+    cQuerySA1 := " SELECT A1_COD, A1_LOJA "
+    cQuerySA1 += " FROM " + RetSQLName("SA1") + " SA1 "
+    cQuerySA1 += " WHERE SA1.A1_FILIAL = '" + FWxFilial("SA1") + "' "
+    cQuerySA1 += " AND SA1.A1_XIDPLOO = 0 "
+    cQuerySA1 += " AND SA1.D_E_L_E_T_ = ' ' "
+
+    cQuerySA1 := ChangeQuery(cQuerySA1)
+    dbUseArea( .T., "TOPCONN", TcGenQry( ,, cQuerySA1 ), cAliasTRB, .F., .T. )
+
+    While !(cAliasTRB)->(Eof())
+        // BLINDAGEM NA LEITURA
+        cChaveCli := PadR(AllTrim((cAliasTRB)->A1_COD), nTamA1Cod) + PadR(AllTrim((cAliasTRB)->A1_LOJA), nTamA1Loja)
+        
+        IF AScan( aClientesProc, {|x| x == cChaveCli } ) == 0
+            AAdd( aClientesProc, cChaveCli )
+        EndIf
+        
+        (cAliasTRB)->(DbSkip())
+    EndDo
+
+    (cAliasTRB)->(DbCloseArea())
+
+    LogMessage( "  -> " + Str(Len(aClientesProc) - nQtdAIF) + " clientes novos encontrados na SA1.", nHandleLog )
+    LogMessage( "Total de clientes unicos a processar: " + Str(Len(aClientesProc)), nHandleLog )
+
+    // --- 3. Processa os clientes coletados ---
+    LogMessage( "Iniciando processamento dos clientes...", nHandleLog )
+
+    For nI := 1 To Len(aClientesProc)
+        cChaveCli := aClientesProc[nI]
+        
+        cCodCli := SubStr(cChaveCli, 1, nTamA1Cod)
+        cLoja   := SubStr(cChaveCli, nTamA1Cod + 1, nTamA1Loja)
+
+        nContClientes++
+
+        LogMessage( "Processando cliente: " + AllTrim(cCodCli) + "-" + AllTrim(cLoja), nHandleLog )
+
+        jResponse := U_PlmSyncJob( cCodCli, cLoja )
+
+        IF ValType(jResponse) == "J" .And. jResponse:HasKey('sucesso') .And. jResponse['sucesso']
+            IF jResponse['acao'] == 'criar'
+                nContCriados++
+                LogMessage( "  -> Criado no Ploomes. ID: " + AllTrim(Str(jResponse['idPloomes'])), nHandleLog )
+            ElseIF jResponse['acao'] == 'atualizar'
+                nContAtualizados++
+                LogMessage( "  -> Atualizado no Ploomes. ID: " + AllTrim(Str(jResponse['idPloomes'])), nHandleLog )
+            EndIf
+        Else
+            nContErros++
+            If ValType(jResponse) == "J" .And. jResponse:HasKey('error')
+                LogMessage( "  -> ERRO ao sincronizar: " + jResponse['error'], nHandleLog )
+            Else
+                LogMessage( "  -> ERRO DESCONHECIDO ao sincronizar.", nHandleLog )
+            Endif
+        EndIf
+
+        IF ( nContClientes % PLM_BATCH_SIZE ) == 0
+            Sleep( PLM_SLEEP_MS )
+        EndIf
+    Next nI
+
+    // Finaliza e atualiza data
+    IF nContErros == 0
+        SetNewPar( PLM_PARAM_LAST_RUN, dExecucaoAtual )
+        LogMessage( "Parametro " + PLM_PARAM_LAST_RUN + " atualizado para: " + dExecucaoAtual, nHandleLog )
+    Else
+        LogMessage( "JOB finalizou com erros. Parametro " + PLM_PARAM_LAST_RUN + " NAO atualizado.", nHandleLog )
+    EndIf
+
+    LogMessage( "Resumo do JOB:", nHandleLog )
+    LogMessage( "  Total processados: " + Str(Len(aClientesProc)), nHandleLog )
+    LogMessage( "  Criados:           " + Str(nContCriados), nHandleLog )
+    LogMessage( "  Atualizados:       " + Str(nContAtualizados), nHandleLog )
+    LogMessage( "  Erros:             " + Str(nContErros), nHandleLog )
+    LogMessage( "Fim do JOB em: " + FWTimeStamp(2), nHandleLog )
+
+    IF nHandleLog > 0
+        FClose( nHandleLog )
+    EndIf
+
+    RestArea( aArea )
+Return .T.
+
+// --- Funcao interna para geracao de LOG ---
+Static Function LogMessage( cMessage, nLogHandle )
+    ConOut( cMessage )
+    IF ValType(nLogHandle) == "N" .AND. nLogHandle > 0
+        FWrite( nLogHandle, DtoC(Date()) + " " + Time() + " - " + cMessage + CRLF )
+    EndIf
+Return Nil

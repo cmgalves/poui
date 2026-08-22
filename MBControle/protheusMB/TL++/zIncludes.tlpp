@@ -1,0 +1,30 @@
+#DEFINE CarriageReturnLineFeed Chr(13) + Chr(10) //CRLF
+User Function zIncludes()
+
+    Local lDeuCerto     := .F. As Logical
+    Local cRetorno      := ''  As Character
+    Local cMensagemLog  := ''  As Character
+    Local aMensagens    := {}  As Array
+    Local nPosicaoAtual := 0   As Numeric
+
+    //Extraindo as includes
+    lDeuCerto := tlpp.environment.getIncludesTLPP(@cRetorno, @aMensagens)
+
+    //Se não deu certo a extração
+    IF ! lDeuCerto
+        cMensagemLog := 'Houve uma falha na extração: ' + cRetorno + CarriageReturnLineFeed
+
+        //Percorre o array de mensagens
+        For nPosicaoAtual := 1 To Len(aMensagens)
+            cMensagemLog += '[' + StrZero(nPosicaoAtual, 5) + '] Error: ' + cValToChar(aMensagens[nPosicaoAtual]) + CarriageReturnLineFeed
+        Next
+
+    //Do contrário, será mensagem de sucesso
+    Else
+        cMensagemLog := 'Sucesso na extração: ' + cRetorno + CarriageReturnLineFeed
+    EndIF
+
+    //Exibe a mensagem
+    ShowLog(cMensagemLog)
+    
+Return()

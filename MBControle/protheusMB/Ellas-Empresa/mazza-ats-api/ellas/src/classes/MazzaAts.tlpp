@@ -1,0 +1,461 @@
+#INCLUDE 'PROTHEUS.CH'
+#INCLUDE 'PARMTYPE.CH'
+#INCLUDE 'FWCOMMAND.CH'
+
+User Function MazzaATS(); Return 
+//------------------------------------------------------------------------------
+Class MazzaATS
+//------------------------------------------------------------------------------
+
+    data oMazzaAts
+    data cEndPoint //as String
+    data cBaseURL   //as String
+    data cPathURL   //as String
+    private data aHeader   // as Array
+
+    public method new() Constructor
+    public method get(uReq, uRes, uErr)
+    public method post(uReq, uRes, uErr)
+    public method put(uReq, uRes, uErr)
+    public method delete(uReq, uRes, uErr)
+
+    public method getPath()
+    public method setPath(uBaseURL)
+    public method getHeader()
+    public method setHeader(uHeader)
+
+    private method getToken()
+    private method setToken()
+
+    public method getCustomerQueue()
+    public method delCustomerQueue()
+
+    public method getProduto()
+    public method setProduto()
+
+    public method setEstoque()
+
+    public method getOrderQueue()
+    public method delOrderQueue()
+
+    public method setStatusOrder()
+    
+    public method className()
+
+endclass
+
+//----------------------------------------------------------
+method new() class MazzaAts
+//----------------------------------------------------------
+
+    //local _cBaseURL  := GetMv("MZ_MATSURL", .f., "http://api.sandbox.atsvd.com.br")
+    local _cBaseURL  := GetMv("MZ_MATSURL", .f., "https://api.atsvd.com.br")
+    local _aHeader   := {}
+
+    if cEmpAnt != '06' 
+        if !isBlind()
+            aviso("Integ. Mazza ATS", OemToAnsi("Empresa não autorizada."), {"Fechar"})
+        endif
+        return
+    endif
+
+    AAdd( _aHeader, 'User-Agent: Mozilla/4.0 (compatible; Protheus ' + GetBuild() + ')' )
+    AAdd( _aHeader, 'Content-Type: application/json' )
+
+    ::cBaseURL  :=  _cBaseURL
+    ::aHeader   :=  _aHeader
+    ::oMazzaAts   := FWRest():new(::cBaseURL)
+
+return self
+
+//----------------------------------------------------------
+method getToken() class MazzaAts
+//----------------------------------------------------------
+    //local cUser     := GetMv("MZ_MATSUSR", .f., "ellas_dev")
+    //local cPassword := GetMv("MZ_MATSPSW", .f., "sKS12%!P")
+    local cUser     := GetMv("MZ_MATSUSR", .f., "ellas_prd")  // Producao
+    local cPassword := GetMv("MZ_MATSPSW", .f., "Wx0rt|rb")   // Producao
+    local cToken    := ""
+    local oBody     := JsonObject():New()
+    local cRes
+    local oRes      := JsonObject():New()
+    local cErr
+    local cHeadRet
+
+    oBody['userName'] := Encode64(cUser)
+    oBody['password'] := Encode64(cPassword)
+
+    ::setPath('/api/v1/auth')
+    ::post( oBody:toJson(), @cRes, @cErr, @cHeadRet )
+
+    if ( oRes:fromJson(cRes) ) == Nil
+        cToken := oRes['accessToken']
+    endif
+
+    FreeObj(oBody)
+
+return cToken
+
+//----------------------------------------------------------
+method setToken() class MazzaAts
+//----------------------------------------------------------
+    if AScan( ::aHeader , {|u| "Authorization: Bearer " $ u }) <= 0
+        AAdd( ::aHeader, "Authorization: Bearer " + ::getToken() )
+    endif
+return
+
+//----------------------------------------------------------
+method getPath() class MazzaAts
+//----------------------------------------------------------
+return ::cPathURL
+
+//----------------------------------------------------------
+method setPath( uPath) class MazzaAts
+//----------------------------------------------------------
+    ::cPathURL := cValTochar(uPath)
+    ::oMazzaAts:SetPath(::cPathURL)
+return
+
+//----------------------------------------------------------
+method getHeader() class MazzaAts
+//----------------------------------------------------------
+return ::aHeader
+
+//----------------------------------------------------------
+method setHeader( uHeader) class MazzaAts
+//----------------------------------------------------------
+    ::aHeader := uHeader
+return
+
+//----------------------------------------------------------
+method get( uReq, uRes, uErr) class MazzaAts
+//----------------------------------------------------------
+    local lRet := .F.
+    default uReq := ""
+    default uRes := ""
+    default uErr := ""
+    
+    lRet := ::oMazzaAts:Get(::aHeader)
+    uRes := DecodeUTF8( cValToChar(::oMazzaAts:GetResult()) , "cp1252" )
+    uErr := ::oMazzaAts:GetLastError()
+
+    if !lRet
+        if isBlind()
+            varinfo('uRes', uRes )
+            varinfo('uErr', uErr )
+        else
+            Help(,, "MazzaAts - GET",, uErr)
+        endif
+    endif
+
+return lRet
+
+//----------------------------------------------------------
+method post( uReq, uRes, uErr, uHRet, cErrMsg) class MazzaAts
+//----------------------------------------------------------
+    local lRet := .F.
+    local oRes := JsonObject():New()
+    default uReq := ""
+    default uRes := ""
+    default uErr := ""
+    default cErrMsg := ""
+
+    sleep(3500)
+    
+    ::oMazzaAts:setPostParams(EncodeUTF8(uReq))
+    lRet  := ::oMazzaAts:Post(::aHeader)
+    uRes  := ::oMazzaAts:GetResult()
+    uErr  := ::oMazzaAts:GetLastError()
+    uHRet := ::oMazzaAts:oResponseH:aHeaderFields
+
+    oRes:fromJson(DecodeUTF8(uRes))
+
+    if !lRet
+        if isBlind()
+            varinfo('uRes', uRes  )
+            varinfo('uErr', uErr)
+            varinfo('uHRet', uHRet)
+            if oRes:hasProperty('errorDetails')
+                varinfo('uHRet', oRes['errorDetails'])
+            endif
+        else
+            aviso( "Mazza ATSVD - POST", uErr + uRes, {"Fechar"}, 3) 
+        endif
+    else 
+        if oRes:hasProperty('errorDetails') //.and. !empty(oRes['errorDetails'][1])
+            cErrMsg := uErr + CRLF
+            Aeval( oRes['errorDetails'],{|u| cErrMsg += u + CRLF })
+        endif
+    endif
+
+return lRet
+
+//----------------------------------------------------------
+method put( uReq, uRes, uErr, uHRet) class MazzaAts
+//----------------------------------------------------------
+    local lRet := .F.
+    default EncodeUTF8(uReq) := ""
+    default uRes := ""
+    default uErr := ""
+    sleep(5000)
+    lRet := ::oMazzaAts:put(::aHeader, EncodeUTF8(uReq))
+    uRes := ::oMazzaAts:GetResult()
+    uErr := ::oMazzaAts:GetLastError()
+    uHRet := ::oMazzaAts:oResponseH:aHeaderFields
+
+    if !lRet
+        if isBlind()
+            varinfo('uRes',     )
+            varinfo('uErr', uErr)
+            varinfo('uHRet', uHRet)
+        else
+            Help(,, "MazzaAts - PUT",, uErr)
+        endif
+    endif    
+
+return lRet
+
+//----------------------------------------------------------
+method delete( uReq, uRes, uErr) class MazzaAts
+//----------------------------------------------------------
+    local lRet := .F.
+    default EncodeUTF8(uReq) := ""
+    default uRes := ""
+    default uErr := ""
+    sleep(5000)
+    lRet := ::oMazzaAts:delete(::aHeader, EncodeUTF8(uReq))
+    uRes := ::oMazzaAts:GetResult()
+    uErr := ::oMazzaAts:GetLastError()
+
+return lRet
+
+//----------------------------------------------------------
+method getCustomerQueue() class MazzaAts
+//----------------------------------------------------------
+    local cReq
+    local cRes
+    local cErr 
+
+    ::setToken()
+    ::setPath('/api/v1/customers/getQueue')
+    ::get( @cReq, @cRes, @cErr )
+
+return cRes
+
+//----------------------------------------------------------
+method delCustomerQueue(cReq) class MazzaAts
+//----------------------------------------------------------
+    local cRes
+    local cErr 
+
+    ::setToken()
+    ::setPath('/api/v1/customers/deleteQueue')
+    ::post( @cReq, @cRes, @cErr )
+
+return cRes
+
+//----------------------------------------------------------
+method setProduto( nId , cField) class MazzaAts
+//----------------------------------------------------------
+    local oProd
+    local cRes
+    local cErr
+    local aHRet
+    local aArea := GetArea()
+    local lRet := .f.
+    local cDescB5 := ""
+
+    DEFAULT nId     := 0
+    DEFAULT cFiled  := "B1_ZIDATS"
+
+    dbSelectArea("SB1")
+    SB1->(dbSetOrder(1))
+    SB1->(dbGoTo( nId ))
+
+    if getNewPar("MZ_USASB5", .F.)
+        cDescB5 := Posicione("SB5",1,xFilial("SB5")+SB1->B1_COD, "B5_CEME" )
+    endif
+
+    oProd := JsonObject():new()
+    oProd['code']           := AllTrim(SB1->B1_COD)
+    oProd['description']      := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['briefDescription'] := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['webPageTitle']     := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['webDescription']     := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['technicalSpecifications']     := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['grouping']       := 1 // Tipo de agrupamento do produto: 1. Produto Singular / 2. KIT / 3. Produto agrupado (com grade de variações). Tipo: Integer
+    oProd['type']           := 2 // Tipo de produto: 1. Material de apoio / 2. Produto regular / 3. Brinde. Tipo: Integer
+    oProd['expiryPeriod']   := 999999 // Ciclo de descontinuação do produto, enviar no formato padrão de ciclo AAAACC onde AAAA é o ano e CC o ciclo. Tipo: Integer
+    oProd['groupingCode']   := 0 
+    oProd['creditValue']    := 0 
+    oProd['storeAvailable'] := 1
+    oProd['mlmValidBonus']  := 1
+    oProd['relatedProductKey']  := AllTrim(SB1->B1_COD)
+    oProd['searchTags']  := AllTrim(SB1->B1_COD)
+    oProd['storeSpotlight']  := 1
+    oProd['mlmValidActivation']  := 1
+    oProd['urlVideo1']  := ""
+    oProd['urlVideo2']  := ""
+    oProd['urlVideo3']  := ""
+    oProd['generateCredit']  := 1
+    oProd['mlmValidQualification']  := 1
+
+    oProd['materials']      := {}
+    AAdd( oProd['materials'], JsonObject():new() )
+    oProd['materials'][1]['code'] := AllTrim(SB1->B1_COD)
+    oProd['materials'][1]['description'] := iif( empty(cDescB5), AllTrim(SB1->B1_DESC), alltrim(cDescB5) )
+    oProd['materials'][1]['EANcode']     := alltrim(SB1->B1_CODBAR)
+    oProd['materials'][1]['grossWeight'] := SB1->B1_PESO * 1000
+    oProd['materials'][1]['netWeight']  := SB1->B1_PESO * 1000
+    oProd['materials'][1]['width'] := Posicione("SB5",1,xFilial("SB5")+SB1->B1_COD, "B5_LARG" )
+    oProd['materials'][1]['height'] := Posicione("SB5",1,xFilial("SB5")+SB1->B1_COD, "B5_ALTURA" )
+    oProd['materials'][1]['lenght'] := Posicione("SB5",1,xFilial("SB5")+SB1->B1_COD, "B5_COMPR" )
+    oProd['materials'][1]['grouping'] := 1
+    oProd['materials'][1]['quantityPack'] := 1
+    oProd['materials'][1]['taxClassification'] := transform( AllTrim(SB1->B1_POSIPI), "@R 9999.99.99")
+    oProd['materials'][1]['origin'] := val(SB1->B1_ORIGEM)
+    oProd['materials'][1]['CESTcodeRevenue'] := transform( alltrim(SB1->B1_CEST), "@R 99.999.99")
+    oProd['materials'][1]['CESTcodeOthers'] := transform( alltrim(SB1->B1_CEST), "@R 99.999.99")
+    oProd['materials'][1]['minimumStock']   := SB1->B1_EMIN
+    oProd['materials'][1]['safetyStock']    := SB1->B1_ESTSEG
+
+    ::setToken()
+
+    if SB1->B1_INTEG != '1'
+        oProd['realesePeriod']  := val( left( DtoS(date()), 6 ) ) 
+        oProd['materials'][1]['new'] := "S"
+        ::setPath('/api/v1/products/InsertSellProduct')
+        if ( lRet := ::post(oProd:toJson(), @cRes, @cErr, @aHRet) ) 
+            RecLock("SB1", .F.)
+            SB1->B1_INTEG := '1'
+            SB1->(msUnLock())
+        endif
+    else
+        oProd['materials'][1]['new'] := "N"
+        ::setPath('/api/v1/products/UpdateSellProduct?code=' + AllTrim(SB1->B1_COD) )
+        lRet := ::post(oProd:toJson(), @cRes, @cErr, @aHRet)
+    endif
+
+    FreeObj( oProd )
+
+    //SB1->(dbCloseArea())
+    RestArea( aArea )
+
+return lRet
+
+//----------------------------------------------------------
+method getOrderQueue() class MazzaAts
+//----------------------------------------------------------
+    local cReq
+    local cRes
+    local cErr 
+
+    ::setToken()
+    ::setPath('/api/v1/orders/getQueue/')
+    ::get( @cReq, @cRes, @cErr )
+
+return cRes
+
+//----------------------------------------------------------
+method delOrderQueue(cReq) class MazzaAts
+//----------------------------------------------------------
+    local cRes
+    local cErr 
+
+    ::setToken()
+    ::setPath('/api/v1/orders/deleteQueue')
+    ::post( @cReq, @cRes, @cErr )
+
+return cRes
+
+//----------------------------------------------------------
+method setEstoque( nId ) class MazzaAts
+//----------------------------------------------------------
+    local oEstoque
+    local cRes
+    local cErr
+    local aHRet
+    local aArea := GetArea()
+    local lRet := .f.
+
+    dbSelectArea("SB1")
+    SB1->(dbSetOrder(1))
+    SB1->(dbGoTo( nId ))
+
+    oEstoque := JsonObject():new()
+    oEstoque['quantity']  := CalcEst(SB1->B1_COD, SB1->B1_LOCPAD, Date()+1 )[1]
+    //oEstoque['quantity']  := 100
+    oEstoque['type']    := 1
+    oEstoque['distributionCenter'] := 1
+    oEstoque['warehouse'] := 1
+
+    ::setToken()
+    ::setPath('/api/v1/products/UpdateMaterialStock?code=' + AllTrim(SB1->B1_COD))
+    lRet := ::post(oEstoque:toJson(), @cRes, @cErr, @aHRet)
+
+    FreeObj( oEstoque )
+
+    RestArea( aArea )
+
+return lRet
+
+//----------------------------------------------------------
+method setStatusOrder( oStatus ) class MazzaAts
+//----------------------------------------------------------
+    local cRes
+    local cErr
+    local aHRet
+    local aArea := GetArea()
+    local lRet := .f.
+    local cErrMsg := ""
+
+    DEFAULT nId := 0
+    DEFAULT oStatus := JsonObject():new()
+
+    ::setToken()
+    ::setPath('/api/v1/orderStatus/updateStatus')
+    lRet := ::post(oStatus:toJson(), @cRes, @cErr, @aHRet, @cErrMsg)
+
+    if !isBlind() .and. !empty(cErrMsg)
+        cErrMsg += CRLF
+        cErrMsg += "Doc.:" + SF2->F2_DOC
+        aviso("ATSVD - Status Order", cErrMsg, {"Fechar"},3)
+    endif
+
+    FreeObj( oStatus )
+
+    RestArea( aArea )
+
+return lRet
+
+/*
+//----------------------------------------------------------
+static function fValidMail(cMail)
+//----------------------------------------------------------
+  local aMail := {}
+  local aRet  := {}
+
+  default cMail := ""
+
+  cMail := StrTran(cMail, ";", "|")
+  cMail := StrTran(cMail, ",", "|")
+  cMail += "|"
+  aMail := StrTokArr( cMail, "|")
+
+  for x:=1 to len(aMail)
+    if !empty(aMail[x]) .and. isEmail(aMail[x])
+      AAdd(aRet , JsonObject():new() )
+      aRet[x]['email'] := alltrim(aMail[x])
+    endif
+  next x
+
+return aRet
+*/
+
+
+
+
+
+// Status
+// 3968 Integrado com o ERP
+// 3979 Pedido faturado

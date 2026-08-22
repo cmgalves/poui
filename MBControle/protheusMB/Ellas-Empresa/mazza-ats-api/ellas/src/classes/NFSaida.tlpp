@@ -1,0 +1,147 @@
+#INCLUDE "Protheus.ch"
+#include "parmtype.ch"
+Function u_NFSaida() ; Return Nil
+
+Class NFSaida
+
+	Data Filial		//as String
+	Data Pedido		//as Array
+	Data Serie		//as String
+	Data Documento	//as String	
+	Data Cliente	//as String	
+	Data Loja		//as String
+	Data Emissao	//as Date
+	
+	Data erro
+	Data Retorno
+
+	Public Method New()
+	Public Method GeraNF()
+
+	Public Method SetDocumento()
+	Public Method GetDocumento()
+
+EndClass
+
+Method New() Class NFSaida
+	::Filial    := ""
+	::Pedido    := ""
+	::Serie     := ""
+	::Documento := ""
+	::Cliente   := ""
+	::Loja      := ""
+	::Emissao   := CToD("")
+Return Self
+
+Method SetDocumento( uFilial, uPedido, uSerie, uCliente, uLoja, uEmissao )  Class NFSaida
+	::Filial    := uFilial   
+	::Pedido    := uPedido   
+	::Serie     := uSerie    
+	::Cliente   := uCliente  
+	::Loja      := uLoja     
+	::Emissao   := uEmissao
+return
+
+Method GetDocumento( )  Class NFSaida
+return ::Documento
+
+Method GeraNF() Class NFSaida
+
+Local aPvlNfs 	:= {}
+Local dDataBkp	:= dDataBase		//Backup da Data Base do Sistema
+Local lRetorno	:= .T.				//Retorno da Rotina de Gravacao
+
+
+Private	lMsErroAuto	:= .F.			//Determina se houve algum erro durante a Execucao da Rotina Automatica
+
+	//Altera a Data da Gravacao
+	If !Empty(::Emissao)
+		dDataBase := ::Emissao
+	EndIf
+
+	//AEVal( ::Pedido, {|u| AAdd( aPvlNfs , MontaArrPV(u)) })
+	aPvlNfs := MontaArrPV(::Pedido)
+    
+	//ExpC2: Serie da Nota Fiscal                                          
+    //ExpL3: Mostra Lct.Contabil                                           
+    //ExpL4: Aglutina Lct.Contabil 										  
+    //ExpL5: Contabiliza On-Line 										  
+    //ExpL6: Contabiliza Custo On-Line    	 							  
+    //ExpL7: Reajuste de preco na nota fiscal 							  
+    //ExpN8: Tipo de Acrescimo Financeiro 				   			      
+    //ExpN9: Tipo de Arredondamento                                        
+    //ExpLA: Atualiza Amarracao Cliente x Produto                          
+    //ExplB: Cupom Fiscal                                                  
+    //ExpCC: Numero do Embarque de Exportacao                              
+    //ExpBD: Code block para complemento de atualizacao dos titulos finance
+	
+	::Documento := MaPvlNfs(aPvlNfs, ::Serie, .F., .F., .F., .T., .F., 0, 0, .F.)
+
+	dDataBase  := dDataBkp
+
+Return lRetorno
+
+Static Function MontaArrPV(cNumPV)
+
+Local aRet := {}
+Local cFilSC6			:= xFilial('SC6')
+Local cFilSC9			:= xFilial('SC9')
+Local cFilSE4			:= xFilial('SE4')
+Local cFilSB1			:= xFilial('SB1')
+Local cFilSB2			:= xFilial('SB2')
+Local cFilSF4			:= xFilial('SF4')
+
+DbSelectArea("SC5")
+SC5->(DbSetOrder(1))
+SC5->(DbSeek(xFilial("SC5") + cNumPV))
+
+DbSelectArea("SC6")
+SC6->(DbSetOrder(1))
+SC6->(DbSeek(xFilial("SC6") + cNumPV))
+
+DbSelectArea('SC9')
+DbSelectArea('SE4')
+DbSelectArea('SB1')
+DbSelectArea('SB2')
+DbSelectArea('SF4')
+
+SC9->(DbSetOrder(1))
+SE4->(DbSetOrder(1))
+SB1->(DbSetOrder(1))
+SB2->(DbSetOrder(1))
+SF4->(DbSetOrder(1))
+
+While SC6->(!EoF());
+		.And. SC6->(C6_FILIAL + C6_NUM) == cFilSC6 + cNumPV
+
+	SC9->(DbSeek(cFilSC9 + SC6->(C6_NUM + C6_ITEM)))
+	nPrcVen := SC9->C9_PRCVEN
+
+	SE4->(DbSeek(cFilSE4 + SC5->C5_CONDPAG))
+	SB1->(DbSeek(cFilSB1 + SC6->C6_PRODUTO))
+	SB2->(DbSeek(cFilSB2 + SC6->(C6_PRODUTO + C6_LOCAL)))
+	SF4->(DbSeek(cFilSF4 + SC6->C6_TES))
+
+	If SC5->C5_MOEDA <> 1
+		nPrcVen := xMoeda(nPrcVen, SC5->C5_MOEDA, 1, dDataBase)
+	EndIf
+
+	aAdd(aRet, {SC9->C9_PEDIDO	,;
+				SC9->C9_ITEM	,;
+				SC9->C9_SEQUEN	,;
+				SC9->C9_QTDLIB	,;
+				nPrcVen			,;
+				SC9->C9_PRODUTO	,;
+				.F.				,;
+				SC9->(RecNo())	,;
+				SC5->(RecNo())	,;
+				SC6->(RecNo())	,;
+				SE4->(RecNo())	,;
+				SB1->(RecNo())	,;
+				SB2->(RecNo())	,;
+				SF4->(RecNo())	})
+	
+	SC6->(DbSkip())
+EndDo
+
+Return aRet

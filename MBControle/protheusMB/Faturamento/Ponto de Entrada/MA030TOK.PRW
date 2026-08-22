@@ -1,0 +1,200 @@
+#Include "Protheus.ch"
+#Include "Topconn.ch"
+#Include "Tbiconn.ch"
+
+user function MA030TOK()
+	local xlRet	 	:= .T.
+	local xnRet		:=	0
+	local xcSufr	:=	SuperGetMV('MB_ESTSUFR', .F., .F.)
+	local xcR		:=	Char(13) + Char(10)
+	/* 
+	Funcao de integracao com CRM Ploomes desabilitada em 02/07/2022. Processo de integracao sera executado via schedule.
+	Flek Solutions - Rodrigo Mello
+	local oPloomes
+	local oRes
+	local oErr
+	*/
+/*
+	If EMPTY( M->A1_GRPVEN) .and. M->A1_LC = 0
+		MsgInfo('Limite de cr�dito obrigat�rio se n�o houver grupo de venda.')
+		xlRet	:= .f.
+	EndIf
+
+	If ! Empty( M->A1_GRPVEN) .and. M->A1_XLCGRP = 0
+		MsgInfo('Limite de cr�dito do grupo obrigat�rio quando houver grupo de venda.')
+		xlRet	:= .f.
+	ENDIF
+*/
+	if M->A1_EST $ xcSufr
+		xnRet := Aviso( "AVISO -- ESTADOS SUFRAMA", ;
+			'O Estado: ' + M->A1_EST + ' faz parte do SUFRAMA.' + xcR + ;
+			'Deseja Continuar?', { "Sim", "Não"}, ;
+			3, "CUIDADO!!!! IMPORTANTE.",, '', .F., 50000 )
+		If xnRet == 1
+			xlRet := .T.
+		elseif xnRet == 2
+			xlRet := .F.
+		endif
+	endif
+//* ACRESCENTADO CARGA MEDIA - ESTADO MATO GROSSO  05-11-2019  -- CMED  */
+
+	xcSufr	:=	SuperGetMV('MB_ESTCMED', .F., .F.)
+	if M->A1_EST $ xcSufr
+		xnRet := Aviso( "AVISO -- ESTADOS CARGA MEDIA",;
+			'O Estado: ' + M->A1_EST + ' faz parte do CARGA MEDIA.' + xcR + ;
+			'Deseja Continuar?', { "Sim", "Não"}, ;
+			3, "CUIDADO!!!! IMPORTANTE.",, '', .F., 50000 )
+		If xnRet == 1
+			xlRet := .T.
+		elseif xnRet == 2
+			xlRet := .F.
+		endif
+	endif
+
+//* FIM DA INCLUSAO CARGA MEDIA */
+
+
+
+	if altera .AND. 2 == 4 //Foi alterado para n�o enviar o arquivo para o cliente
+		if 	SA1->A1_VEND <> M->A1_VEND .OR. ;
+				SA1->A1_TAB1 <> M->A1_TAB1 .OR. ;
+				SA1->A1_TAB2 <> M->A1_TAB2 .OR. ;
+				SA1->A1_TAB3 <> M->A1_TAB3 .OR. ;
+				SA1->A1_TAB4 <> M->A1_TAB4 .OR. ;
+				SA1->A1_TABELA <> M->A1_TABELA .OR. ;
+				SA1->A1_XTAB6 <> M->A1_XTAB6 .OR. ;
+				SA1->A1_XTAB7 <> M->A1_XTAB7 .OR. ;
+				SA1->A1_XTAB8 <> M->A1_XTAB8 .OR. ;
+				SA1->A1_XTAB9 <> M->A1_XTAB9 .OR. ;
+				SA1->A1_XPRXMEN <> M->A1_XPRXMEN
+
+			Reclock("SA1",.F.)
+			SA1->A1_VEND := M->A1_VEND
+			SA1->A1_TAB1 := M->A1_TAB1
+			SA1->A1_TAB2 := M->A1_TAB2
+			SA1->A1_TAB3 := M->A1_TAB3
+			SA1->A1_TAB4 := M->A1_TAB4
+			SA1->A1_TABELA := M->A1_TABELA
+			SA1->A1_XTAB6 := M->A1_XTAB6
+			SA1->A1_XTAB7 := M->A1_XTAB7
+			SA1->A1_XTAB8 := M->A1_XTAB8
+			SA1->A1_XTAB9 := M->A1_XTAB9
+			SA1->A1_XPRXMEN := M->A1_XPRXMEN
+			SA1->(MsUnlock())
+
+
+			expClientes()
+		EndIf
+	EndIf
+	/*-------------------------------------------------------\
+	| Data: 28/12/2021						  Flek Solutions |
+	| Autor: Rodrigo Mello                                   |
+	| Integracao CRM Ploomes                                 |
+	|                                                        |
+	\-------------------------------------------------------*/
+	/* 
+	Funcao de integracao com CRM Ploomes desabilitada em 02/07/2022. Processo de integracao sera executado via schedule.
+	Flek Solutions - Rodrigo Mello
+	if SA1->A1_PESSOA == "J" .AND. SA1->A1_XCLIS_N == "S"
+        oPloomes := Ploomes():New()
+        if INCLUI .OR. SA1->A1_XIDPLOO == 0
+			oPloomes:postContacts(@oRes, @oErr)
+		else
+			oPloomes:patchContacts(@oRes, @oErr)
+		endif
+	endif
+	*/
+
+return xlRet
+
+
+//função para pegar os dados do SQL
+static function expClientes()
+	local xcQuery		:=	""
+	local xcR			:=	Char(13) + Char(10)
+
+	xcQuery := 			"SELECT  "
+	xcQuery += xcR + 	"	* "
+	xcQuery += xcR + 	"FROM "
+	xcQuery += xcR + 	"	guaraniExportaClientes "
+	xcQuery += xcR + 	"WHERE "
+	xcQuery += xcR + 	"	FILTRO LIKE '%"+ALLTRIM(M->A1_VEND)+"%' "
+
+	//trecho comum do programa
+	if select("XTRB") > 0
+		XTRB->(dbclosearea())
+	endif
+
+
+	//Gera o Arquivo de Trabalho
+	TcQuery StrTran(xcQuery,xcR,"") New Alias XTRB
+
+
+	geraFile()
+return
+
+
+//função para gerar o arquivo
+static Function geraFile()
+	local cDir		:=	"\expGuarani\"
+	local cArq		:=	"CLIENTES.txt"
+	local nHandle	:=	FCreate(cDir+cArq)
+
+	If nHandle < 0
+		MsgAlert("Erro durante criação do arquivo.")
+	Else
+		//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
+		//³FWrite - Comando reponsavel pela gravação do texto.                                                                ³
+		//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+		XTRB->(dbGoTop())
+		While !(XTRB->(EOF()))
+			FWrite(nHandle, XTRB->CLIENTES + CRLF)
+			XTRB->(dbSkip())
+		Enddo
+
+		XTRB->(dbCloseArea())
+
+		//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
+		//³FClose - Comando que fecha o arquivo, liberando o uso para outros programas.                                       ³
+		//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+		FClose(nHandle)
+	EndIf
+	mandaFile()
+Return
+
+
+
+static function mandaFile()
+
+	local cServidor	:=	'3.214.102.43'
+	local nPortFtp	:=	21 // Porta Padrão FTP
+	local cUsuftp	:=	'mbftp'
+	local cSenhaftp	:=	''
+	local xcDirDest	:=	''
+
+	local files := {"\expGuarani\clientes.txt"}
+
+	nret := FZip("\expGuarani\clientes.zip",files)
+	if nret!=0
+		conout("N�o foi poss�vel criar o arquivo zip")
+	else
+		conout("Arquivo zip criado com sucesso")
+	endif
+
+
+	cSenhaftp := 'FTPpl25ticos'
+	xcDirDest := 'out/' + ALLTRIM(M->A1_VEND)
+
+
+	FTPDisconnect()
+
+	If FTPConnect( cServidor, nPortFtp, cUsuftp, cSenhaFTP, .t. )// Conecta FTP
+		If FTPDirChange(xcDirDest) //Seleciona Diretorio no FTP
+			If !FTPUPLOAD( '\expGuarani\clientes.zip', 'CLIENTES.ZIP' )
+				Alert( 'Problemas ao copiar arquivo!' )
+			EndIf
+		EndIf
+	EndIf
+
+	FTPDisconnect()
+Return NIL
